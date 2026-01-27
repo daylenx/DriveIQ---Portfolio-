@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from "react";
+import React from "react";
 import { StyleSheet, LogBox } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 
@@ -8,15 +8,9 @@ LogBox.ignoreLogs([
   "Cannot read property 'search' of undefined",
 ]);
 
-// Prevent splash screen from auto-hiding until we're ready
-SplashScreen.preventAutoHideAsync().catch(() => {
-  // Ignore errors - splash screen might already be hidden
-});
-
-// Immediately attempt to hide splash screen after 1 second as emergency fallback
-setTimeout(() => {
-  SplashScreen.hideAsync().catch(() => {});
-}, 1000);
+// CRITICAL: Hide splash screen immediately - don't wait for anything
+// This ensures users see the app even if something crashes
+SplashScreen.hideAsync().catch(() => {});
 
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -39,28 +33,11 @@ import { InvitePromptModal } from "@/components/InvitePromptModal";
 import { FleetInvitePromptModal } from "@/components/FleetInvitePromptModal";
 
 export default function App() {
-  // Hide splash screen once the app layout is ready
-  const onLayoutRootView = useCallback(async () => {
-    try {
-      await SplashScreen.hideAsync();
-    } catch (e) {
-      // Ignore errors - splash screen might already be hidden
-    }
-  }, []);
-
-  // Also hide splash screen after a timeout as fallback
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      SplashScreen.hideAsync().catch(() => {});
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
-          <GestureHandlerRootView style={styles.root} onLayout={onLayoutRootView}>
+          <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
               <ThemeProvider>
                 <AuthProvider>
