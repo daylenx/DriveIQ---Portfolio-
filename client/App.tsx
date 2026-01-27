@@ -13,6 +13,11 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   // Ignore errors - splash screen might already be hidden
 });
 
+// Immediately attempt to hide splash screen after 1 second as emergency fallback
+setTimeout(() => {
+  SplashScreen.hideAsync().catch(() => {});
+}, 1000);
+
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
