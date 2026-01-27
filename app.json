@@ -7,11 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "driveiq",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.daylenhall.driveiq",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "DriveIQ needs your location to help connect you with nearby roadside assistance when requested.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "DriveIQ needs your location to help connect you with nearby roadside assistance when requested.",
@@ -70,7 +70,7 @@
       ]
     ],
     "experiments": {
-      "reactCompiler": true
+      "reactCompiler": false
     },
     "extra": {
       "eas": {
