@@ -65,9 +65,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const needsOnboarding = user !== null && !user.accountType;
 
   useEffect(() => {
+    console.log('[AuthContext] Setting up auth state listener...');
     let unsubscribeUserDoc: (() => void) | null = null;
+    let authTimeout: NodeJS.Timeout | null = null;
+    let hasResolved = false;
+    
+    // Set a timeout to prevent infinite waiting for auth state
+    authTimeout = setTimeout(() => {
+      if (!hasResolved) {
+        console.log('[AuthContext] Auth state timeout - proceeding without user');
+        hasResolved = true;
+        setUser(null);
+        setIsLoading(false);
+      }
+    }, 10000); // 10 second timeout
     
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      console.log('[AuthContext] Auth state changed:', firebaseUser ? 'user found' : 'no user');
+      
+      if (authTimeout) {
+        clearTimeout(authTimeout);
+        authTimeout = null;
+      }
+      hasResolved = true;
+      
       if (unsubscribeUserDoc) {
         unsubscribeUserDoc();
         unsubscribeUserDoc = null;
@@ -75,11 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (firebaseUser) {
         try {
+          console.log('[AuthContext] Loading user profile from Firestore...');
           const userDocRef = doc(db, 'users', firebaseUser.uid);
           const userDoc = await getDoc(userDocRef);
           
           let initialUser: User;
           if (!userDoc.exists()) {
+            console.log('[AuthContext] Creating new user profile...');
             initialUser = {
               id: firebaseUser.uid,
               email: firebaseUser.email || '',
@@ -93,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             initialUser = userDoc.data() as User;
           }
           
+          console.log('[AuthContext] User profile loaded');
           setUser(initialUser);
           
           unsubscribeUserDoc = onSnapshot(userDocRef, (snapshot) => {
@@ -102,21 +126,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setUser(null);
             }
           }, (error) => {
-            console.error('Error listening to user profile:', error);
+            console.error('[AuthContext] Error listening to user profile:', error);
             setUser(null);
           });
           
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error('[AuthContext] Error loading user data:', error);
           setUser(null);
         }
       } else {
+        console.log('[AuthContext] No user, setting null');
         setUser(null);
       }
       setIsLoading(false);
     });
 
     return () => {
+      if (authTimeout) {
+        clearTimeout(authTimeout);
+      }
       unsubscribeAuth();
       if (unsubscribeUserDoc) {
         unsubscribeUserDoc();
