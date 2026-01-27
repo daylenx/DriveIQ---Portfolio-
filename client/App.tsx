@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { StyleSheet, LogBox, Text, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 
-// Log immediately to see if JS is even executing
-console.log("=== DRIVEIQ APP STARTING ===");
+// Hide splash screen FIRST before anything else
+SplashScreen.hideAsync().catch(() => {});
 
 LogBox.ignoreLogs([
   "[RevenueCat]",
@@ -11,67 +11,74 @@ LogBox.ignoreLogs([
   "Cannot read property 'search' of undefined",
 ]);
 
-// CRITICAL: Hide splash screen immediately - don't wait for anything
-console.log("=== HIDING SPLASH SCREEN ===");
-SplashScreen.hideAsync().catch((e) => {
-  console.log("Splash hide error:", e);
-});
+// DEBUG MODE: Set to true to test minimal app, false for full app
+const DEBUG_MINIMAL_MODE = true;
 
-import { NavigationContainer } from "@react-navigation/native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+// Lazy imports to prevent initialization issues
+const LazyFullApp = React.lazy(() => import("./FullApp"));
 
-import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/lib/query-client";
+function MinimalTestApp() {
+  const [count, setCount] = useState(0);
+  
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCount(c => c + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
-import RootStackNavigator from "@/navigation/RootStackNavigator";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/context/AuthContext";
-import { DataProvider } from "@/context/DataContext";
-import { ThemeProvider } from "@/context/ThemeContext";
-import { FamilyProvider } from "@/context/FamilyContext";
-import { FleetProvider } from "@/context/FleetContext";
-import { RevenueCatWrapper } from "@/components/RevenueCatWrapper";
-import { StatusBarWrapper } from "@/components/StatusBarWrapper";
-import { InvitePromptModal } from "@/components/InvitePromptModal";
-import { FleetInvitePromptModal } from "@/components/FleetInvitePromptModal";
+  return (
+    <View style={styles.minimalContainer}>
+      <Text style={styles.title}>DriveIQ</Text>
+      <Text style={styles.subtitle}>App is running!</Text>
+      <Text style={styles.counter}>Timer: {count}s</Text>
+      <Text style={styles.hint}>If you see this, JS bundle loaded successfully</Text>
+    </View>
+  );
+}
 
 export default function App() {
+  if (DEBUG_MINIMAL_MODE) {
+    return <MinimalTestApp />;
+  }
+  
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <SafeAreaProvider>
-          <GestureHandlerRootView style={styles.root}>
-            <KeyboardProvider>
-              <ThemeProvider>
-                <AuthProvider>
-                  <RevenueCatWrapper>
-                    <FamilyProvider>
-                      <FleetProvider>
-                        <DataProvider>
-                          <NavigationContainer>
-                            <RootStackNavigator />
-                            <InvitePromptModal />
-                            <FleetInvitePromptModal />
-                          </NavigationContainer>
-                        </DataProvider>
-                      </FleetProvider>
-                    </FamilyProvider>
-                  </RevenueCatWrapper>
-                </AuthProvider>
-                <StatusBarWrapper />
-              </ThemeProvider>
-            </KeyboardProvider>
-          </GestureHandlerRootView>
-        </SafeAreaProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <React.Suspense fallback={<MinimalTestApp />}>
+      <LazyFullApp />
+    </React.Suspense>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  minimalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#2563EB',
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 18,
+    color: 'white',
+    marginBottom: 16,
+  },
+  counter: {
+    fontSize: 24,
+    color: 'white',
+    marginBottom: 24,
+  },
+  hint: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    textAlign: 'center',
+    paddingHorizontal: 32,
   },
 });
