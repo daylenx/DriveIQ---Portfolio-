@@ -1,6 +1,9 @@
 import React from "react";
-import { StyleSheet, LogBox } from "react-native";
+import { StyleSheet, LogBox, Text, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
+
+// Log immediately to see if JS is even executing
+console.log("=== DRIVEIQ APP STARTING ===");
 
 LogBox.ignoreLogs([
   "[RevenueCat]",
@@ -9,8 +12,10 @@ LogBox.ignoreLogs([
 ]);
 
 // CRITICAL: Hide splash screen immediately - don't wait for anything
-// This ensures users see the app even if something crashes
-SplashScreen.hideAsync().catch(() => {});
+console.log("=== HIDING SPLASH SCREEN ===");
+SplashScreen.hideAsync().catch((e) => {
+  console.log("Splash hide error:", e);
+});
 
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
