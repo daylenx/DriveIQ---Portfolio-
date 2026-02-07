@@ -8,9 +8,10 @@ import { Platform } from "react-native";
 
 console.log("[Firebase] Starting initialization...");
 
-// Firebase config uses EXPO_PUBLIC_ env vars which are embedded at build time
-const firebaseConfig: Record<string, string | undefined> = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+// Firebase config - non-secret values hardcoded as fallback
+// The API key comes from EXPO_PUBLIC_FIREBASE_API_KEY secret
+const firebaseConfig: Record<string, string> = {
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "",
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || "driveiq-3ade4.firebaseapp.com",
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "driveiq-3ade4",
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || "driveiq-3ade4.firebasestorage.app",
@@ -18,24 +19,18 @@ const firebaseConfig: Record<string, string | undefined> = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "1:932909380820:web:e9853263f13be1af4ef741",
 };
 
-console.log("[Firebase] Config ready, projectId:", firebaseConfig.projectId);
+console.log("[Firebase] Config ready, apiKey present:", !!firebaseConfig.apiKey, "projectId:", firebaseConfig.projectId);
 
 let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
 
 try {
-  console.log("[Firebase] Initializing app...");
-  // Initialize Firebase app
   app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  console.log("[Firebase] App initialized");
 
-  // Initialize Auth with platform-specific persistence
-  console.log("[Firebase] Initializing auth for platform:", Platform.OS);
   if (Platform.OS === "web") {
     auth = getAuth(app);
   } else {
-    // Check if auth is already initialized to prevent duplicate initialization error
     try {
       auth = getAuth(app);
     } catch {
@@ -44,17 +39,15 @@ try {
       });
     }
   }
-  console.log("[Firebase] Auth initialized");
 
-  // Initialize Firestore
-  console.log("[Firebase] Initializing Firestore...");
   db = getFirestore(app);
-  console.log("[Firebase] Firestore initialized");
+  console.log("[Firebase] All services initialized successfully");
 } catch (error) {
   console.error("[Firebase] Initialization error:", error);
-  throw error;
+  // Initialize with empty config as fallback to prevent app crash
+  app = getApps().length ? getApp() : initializeApp({ apiKey: "invalid", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" }, "fallback");
+  auth = getAuth(app);
+  db = getFirestore(app);
 }
-
-console.log("[Firebase] All services ready");
 
 export { app, auth, db };

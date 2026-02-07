@@ -12,4 +12,13 @@ run = ["sh", "-c", "npm run server:prod"]
 deploymentTarget = "gce"
 build = ["sh", "-c", "npm run server:build && npm run expo:static:build"]
 
+[userenv]
+
+[userenv.shared]
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN = "driveiq-3ade4.firebaseapp.com"
+EXPO_PUBLIC_FIREBASE_PROJECT_ID = "driveiq-3ade4"
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET = "driveiq-3ade4.firebasestorage.app"
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "932909380820"
+EXPO_PUBLIC_FIREBASE_APP_ID = "1:932909380820:web:e9853263f13be1af4ef741"
+
 
