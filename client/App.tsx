@@ -18,7 +18,7 @@ LogBox.ignoreLogs([
 // 3 = Add AuthProvider (Firebase Auth)
 // 4 = Add RevenueCat
 // 5 = Full app
-const DEBUG_TEST_LEVEL = 3;
+const DEBUG_TEST_LEVEL = 5;
 
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
