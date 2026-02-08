@@ -61,6 +61,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const skipSnapshotUntilRef = React.useRef<number>(0);
 
   const needsOnboarding = user !== null && !user.accountType;
 
@@ -120,6 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(initialUser);
           
           unsubscribeUserDoc = onSnapshot(userDocRef, (snapshot) => {
+            if (Date.now() < skipSnapshotUntilRef.current) {
+              console.log('[AuthContext] Skipping snapshot - optimistic update active');
+              return;
+            }
             if (snapshot.exists()) {
               setUser(snapshot.data() as User);
             } else {
@@ -313,6 +318,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: Date.now(),
     };
     
+    // Block snapshot listener for 3 seconds to prevent stale data overwriting optimistic update
+    skipSnapshotUntilRef.current = Date.now() + 3000;
+    
     // Optimistically update local state first to prevent onboarding loop
     setUser(updatedUser);
     
@@ -321,9 +329,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.log('[AuthContext] Account type saved to Firestore:', accountType);
     } catch (error) {
       console.error('[AuthContext] Failed to save account type to Firestore:', error);
-      // Keep the local state update even if Firestore write fails
-      // The onSnapshot listener will sync when connectivity is restored
     }
+    
+    // Clear the skip flag now that Firestore is synced
+    skipSnapshotUntilRef.current = 0;
   }
 
   /**
