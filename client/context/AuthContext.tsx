@@ -313,8 +313,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: Date.now(),
     };
     
-    await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+    // Optimistically update local state first to prevent onboarding loop
     setUser(updatedUser);
+    
+    try {
+      await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+      console.log('[AuthContext] Account type saved to Firestore:', accountType);
+    } catch (error) {
+      console.error('[AuthContext] Failed to save account type to Firestore:', error);
+      // Keep the local state update even if Firestore write fails
+      // The onSnapshot listener will sync when connectivity is restored
+    }
   }
 
   /**
