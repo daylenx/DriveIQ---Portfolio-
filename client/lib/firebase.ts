@@ -8,15 +8,14 @@ import { Platform } from "react-native";
 
 console.log("[Firebase] Starting initialization...");
 
-// Firebase config - non-secret values hardcoded as fallback
-// The API key comes from EXPO_PUBLIC_FIREBASE_API_KEY secret
+// Firebase config - values from environment with plist-matching fallbacks
 const firebaseConfig: Record<string, string> = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "",
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "AIzaSyDL1KqunkEGLxvH1MvRDyYk444hDTHmAjw",
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || "driveiq-3ade4.firebaseapp.com",
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "driveiq-3ade4",
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || "driveiq-3ade4.firebasestorage.app",
   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "932909380820",
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "1:932909380820:web:e9853263f13be1af4ef741",
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "1:932909380820:ios:1b6740e5029db5704ef741",
 };
 
 console.log("[Firebase] Config ready, apiKey present:", !!firebaseConfig.apiKey, "projectId:", firebaseConfig.projectId);
