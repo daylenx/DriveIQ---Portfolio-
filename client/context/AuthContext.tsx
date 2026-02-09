@@ -293,10 +293,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   async function updateUserSettings(settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders'>>) {
     if (!user) return;
+    if (!auth.currentUser) return;
     
     const updatedUser = { ...user, ...settings };
-    await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+    
+    skipSnapshotUntilRef.current = Date.now() + 5000;
     setUser(updatedUser);
+    
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid), settings, { merge: true });
+    } catch (error) {
+      console.error('[AuthContext] Failed to update settings:', error);
+    }
+    
+    skipSnapshotUntilRef.current = 0;
   }
 
   /**
@@ -350,22 +360,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   async function updatePlan(planId: PlanId) {
     if (!user) return;
+    if (!auth.currentUser) return;
     
     const plan = PLANS[planId];
     
-    const updatedUser: User = {
-      ...user,
+    // Only write fields allowed by Firestore security rules
+    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked
+    const firestoreUpdate = {
       plan: planId,
-      vehicleLimit: plan.vehicleLimit,
-      userLimit: plan.userLimit,
-      isLifetime: plan.isLifetime,
       accountType: plan.accountType,
-      role: 'primary',
+      role: 'primary' as const,
       updatedAt: Date.now(),
     };
     
-    await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+    const updatedUser: User = {
+      ...user,
+      ...firestoreUpdate,
+      vehicleLimit: plan.vehicleLimit,
+      userLimit: plan.userLimit,
+      isLifetime: plan.isLifetime,
+    };
+    
+    skipSnapshotUntilRef.current = Date.now() + 5000;
     setUser(updatedUser);
+    
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
+      console.log('[AuthContext] Plan updated to:', planId);
+    } catch (error) {
+      console.error('[AuthContext] Failed to update plan:', error);
+    }
+    
+    skipSnapshotUntilRef.current = 0;
   }
 
   /**
@@ -373,19 +399,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   async function resetToFree() {
     if (!user) return;
+    if (!auth.currentUser) return;
     
     const freePlan = PLANS.free;
     
-    const updatedUser: User = {
-      ...user,
-      plan: 'free',
-      vehicleLimit: freePlan.vehicleLimit,
-      isLifetime: false,
+    const firestoreUpdate = {
+      plan: 'free' as PlanId,
       updatedAt: Date.now(),
     };
     
-    await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+    const updatedUser: User = {
+      ...user,
+      ...firestoreUpdate,
+      vehicleLimit: freePlan.vehicleLimit,
+      isLifetime: false,
+    };
+    
+    skipSnapshotUntilRef.current = Date.now() + 5000;
     setUser(updatedUser);
+    
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
+      console.log('[AuthContext] Plan reset to free');
+    } catch (error) {
+      console.error('[AuthContext] Failed to reset plan:', error);
+    }
+    
+    skipSnapshotUntilRef.current = 0;
   }
 
   /**
