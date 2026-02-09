@@ -305,27 +305,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   async function setAccountType(accountType: AccountType) {
     if (!user) return;
+    if (!auth.currentUser) {
+      console.error('[AuthContext] No Firebase auth user - cannot save account type');
+      return;
+    }
     
     const defaultPlan: PlanId = accountType === 'fleet' ? 'fleet_starter' : 'free';
-    const plan = PLANS[defaultPlan];
     
-    const updatedUser: User = {
-      ...user,
+    // Only write fields allowed by Firestore security rules
+    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked by rules
+    const firestoreUpdate = {
       accountType,
       plan: defaultPlan,
-      vehicleLimit: plan.vehicleLimit,
-      isLifetime: plan.isLifetime,
       updatedAt: Date.now(),
     };
     
-    // Block snapshot listener for 3 seconds to prevent stale data overwriting optimistic update
-    skipSnapshotUntilRef.current = Date.now() + 3000;
+    const plan = PLANS[defaultPlan];
+    const updatedUser: User = {
+      ...user,
+      ...firestoreUpdate,
+      vehicleLimit: plan.vehicleLimit,
+      isLifetime: plan.isLifetime,
+    };
     
-    // Optimistically update local state first to prevent onboarding loop
+    // Block snapshot listener to prevent stale data overwriting optimistic update
+    skipSnapshotUntilRef.current = Date.now() + 5000;
+    
+    // Optimistically update local state first
     setUser(updatedUser);
     
     try {
-      await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
+      await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
       console.log('[AuthContext] Account type saved to Firestore:', accountType);
     } catch (error) {
       console.error('[AuthContext] Failed to save account type to Firestore:', error);
