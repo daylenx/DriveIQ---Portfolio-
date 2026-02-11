@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 
@@ -9,27 +9,63 @@ import { Card } from '@/components/Card';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
-import { AccountType } from '@/constants/plans';
+import { AccountType, PlanId } from '@/constants/plans';
 
 interface IntentOption {
-  type: AccountType;
+  id: string;
+  accountType: AccountType;
+  defaultPlan: PlanId;
   title: string;
   description: string;
   icon: keyof typeof Feather.glyphMap;
+  planHint: string;
 }
 
 const options: IntentOption[] = [
   {
-    type: 'personal',
-    title: 'Personal Use',
-    description: 'For myself or my family vehicles',
-    icon: 'user',
+    id: 'single',
+    accountType: 'personal',
+    defaultPlan: 'free',
+    title: 'Just My Vehicle',
+    description: 'Track maintenance for a single car or truck',
+    icon: 'navigation',
+    planHint: 'Free',
   },
   {
-    type: 'fleet',
-    title: 'Fleet / Business',
-    description: 'For managing multiple drivers or business vehicles',
+    id: 'multi',
+    accountType: 'personal',
+    defaultPlan: 'personal_pro',
+    title: 'Multiple Vehicles',
+    description: 'Manage several vehicles on my own',
+    icon: 'layers',
+    planHint: 'Personal Pro',
+  },
+  {
+    id: 'family',
+    accountType: 'personal',
+    defaultPlan: 'family',
+    title: 'Family / Household',
+    description: 'Share vehicle tracking with family members',
+    icon: 'users',
+    planHint: 'Family Plan',
+  },
+  {
+    id: 'fleet',
+    accountType: 'fleet',
+    defaultPlan: 'fleet_starter',
+    title: 'Small Business Fleet',
+    description: 'Manage a team of drivers and company vehicles',
+    icon: 'briefcase',
+    planHint: 'Fleet Starter',
+  },
+  {
+    id: 'fleet_large',
+    accountType: 'fleet',
+    defaultPlan: 'fleet_pro',
+    title: 'Large Fleet Operations',
+    description: 'Enterprise-level fleet with advanced reporting',
     icon: 'truck',
+    planHint: 'Fleet Pro',
   },
 ];
 
@@ -37,19 +73,17 @@ export default function UsageIntentScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const { setAccountType } = useAuth();
-  const [selected, setSelected] = React.useState<AccountType | null>(null);
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  const handleSelect = (type: AccountType) => {
-    setSelected(type);
-  };
+  const selectedOption = options.find(o => o.id === selectedId);
 
   const handleContinue = async () => {
-    if (!selected) return;
-    
+    if (!selectedOption) return;
+
     setIsLoading(true);
     try {
-      await setAccountType(selected);
+      await setAccountType(selectedOption.accountType, selectedOption.defaultPlan);
     } catch (error) {
       console.error('Error setting account type:', error);
     } finally {
@@ -59,11 +93,13 @@ export default function UsageIntentScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View
-        style={[
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + Spacing['3xl'], paddingBottom: insets.bottom + Spacing.xl },
         ]}
+        showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
           <View style={[styles.iconContainer, { backgroundColor: theme.primary + '20' }]}>
@@ -71,56 +107,68 @@ export default function UsageIntentScreen() {
           </View>
           <ThemedText type="h2" style={styles.title}>How will you use DriveIQ?</ThemedText>
           <ThemedText type="body" style={[styles.subtitle, { color: theme.textSecondary }]}>
-            This helps us personalize your experience
+            Pick the option that best describes you
           </ThemedText>
         </View>
 
         <View style={styles.options}>
-          {options.map((option) => (
-            <Card
-              key={option.type}
-              onPress={() => handleSelect(option.type)}
-              elevation={selected === option.type ? 2 : 1}
-              style={{
-                ...styles.optionCard,
-                ...(selected === option.type ? { borderWidth: 2, borderColor: theme.primary } : {}),
-              }}
-            >
-              <View style={styles.optionContent}>
-                <View style={[styles.optionIcon, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name={option.icon} size={24} color={theme.primary} />
-                </View>
-                <View style={styles.optionText}>
-                  <ThemedText type="h4">{option.title}</ThemedText>
-                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                    {option.description}
-                  </ThemedText>
-                </View>
-                {selected === option.type ? (
-                  <View style={[styles.checkmark, { backgroundColor: theme.primary }]}>
-                    <Feather name="check" size={16} color="#FFFFFF" />
+          {options.map((option) => {
+            const isSelected = selectedId === option.id;
+            return (
+              <Card
+                key={option.id}
+                onPress={() => setSelectedId(option.id)}
+                elevation={isSelected ? 2 : 1}
+                style={{
+                  ...styles.optionCard,
+                  ...(isSelected ? { borderWidth: 2, borderColor: theme.primary } : {}),
+                }}
+              >
+                <View style={styles.optionContent}>
+                  <View style={[styles.optionIcon, { backgroundColor: theme.backgroundSecondary }]}>
+                    <Feather name={option.icon} size={22} color={theme.primary} />
                   </View>
-                ) : (
-                  <View style={[styles.radioOuter, { borderColor: theme.border }]} />
-                )}
-              </View>
-            </Card>
-          ))}
+                  <View style={styles.optionText}>
+                    <ThemedText type="h4">{option.title}</ThemedText>
+                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                      {option.description}
+                    </ThemedText>
+                  </View>
+                  {isSelected ? (
+                    <View style={[styles.checkmark, { backgroundColor: theme.primary }]}>
+                      <Feather name="check" size={16} color="#FFFFFF" />
+                    </View>
+                  ) : (
+                    <View style={[styles.radioOuter, { borderColor: theme.border }]} />
+                  )}
+                </View>
+              </Card>
+            );
+          })}
         </View>
+
+        {selectedOption ? (
+          <View style={[styles.planHint, { backgroundColor: theme.primary + '10' }]}>
+            <Feather name="info" size={14} color={theme.primary} />
+            <ThemedText type="small" style={{ color: theme.primary, flex: 1 }}>
+              We'll start you on the {selectedOption.planHint} plan. You can change plans anytime in Settings.
+            </ThemedText>
+          </View>
+        ) : null}
 
         <View style={styles.footer}>
           <Pressable
             style={[
               styles.continueButton,
-              { backgroundColor: selected ? theme.primary : theme.backgroundTertiary },
+              { backgroundColor: selectedOption ? theme.primary : theme.backgroundTertiary },
             ]}
             onPress={handleContinue}
-            disabled={!selected || isLoading}
+            disabled={!selectedOption || isLoading}
           >
             <ThemedText
               type="body"
               style={{
-                color: selected ? '#FFFFFF' : theme.textSecondary,
+                color: selectedOption ? '#FFFFFF' : theme.textSecondary,
                 fontWeight: '600',
               }}
             >
@@ -128,7 +176,7 @@ export default function UsageIntentScreen() {
             </ThemedText>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -137,14 +185,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
+  scrollView: {
     flex: 1,
+  },
+  content: {
     paddingHorizontal: Spacing.lg,
   },
   header: {
     alignItems: 'center',
     gap: Spacing.md,
-    marginBottom: Spacing['3xl'],
+    marginBottom: Spacing.xl,
   },
   iconContainer: {
     width: 72,
@@ -160,27 +210,26 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   options: {
-    gap: Spacing.md,
-    flex: 1,
+    gap: Spacing.sm,
   },
   optionCard: {
-    padding: Spacing.lg,
+    padding: Spacing.md,
   },
   optionContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
   optionIcon: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: BorderRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionText: {
     flex: 1,
-    gap: Spacing.xs,
+    gap: 2,
   },
   radioOuter: {
     width: 24,
@@ -195,8 +244,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  planHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    marginTop: Spacing.md,
+  },
   footer: {
-    marginTop: Spacing.xl,
+    marginTop: Spacing.lg,
   },
   continueButton: {
     height: Spacing.buttonHeight,

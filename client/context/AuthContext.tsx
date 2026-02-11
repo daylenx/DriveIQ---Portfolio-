@@ -43,7 +43,7 @@ interface AuthContextType {
   deleteAccount: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateUserSettings: (settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders'>>) => Promise<void>;
-  setAccountType: (accountType: AccountType) => Promise<void>;
+  setAccountType: (accountType: AccountType, defaultPlan?: PlanId) => Promise<void>;
   updatePlan: (planId: PlanId) => Promise<void>;
   resetToFree: () => Promise<void>;
   refreshUserProfile: () => Promise<void>;
@@ -313,14 +313,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Sets the account type during onboarding (personal or fleet).
    * Also initializes the default plan based on account type.
    */
-  async function setAccountType(accountType: AccountType) {
+  async function setAccountType(accountType: AccountType, preferredPlan?: PlanId) {
     if (!user) return;
     if (!auth.currentUser) {
       console.error('[AuthContext] No Firebase auth user - cannot save account type');
       return;
     }
     
-    const defaultPlan: PlanId = accountType === 'fleet' ? 'fleet_starter' : 'free';
+    const defaultPlan: PlanId = preferredPlan || (accountType === 'fleet' ? 'fleet_starter' : 'free');
     
     // Only write fields allowed by Firestore security rules
     // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked by rules
