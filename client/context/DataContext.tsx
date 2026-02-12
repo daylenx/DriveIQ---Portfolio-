@@ -56,6 +56,7 @@ interface DataContextType {
   setActiveVehicle: (vehicleId: string | null) => Promise<void>;
   updateOdometer: (vehicleId: string, newOdometer: number) => Promise<void>;
   logService: (log: Omit<ServiceLog, 'id' | 'userId' | 'createdAt'>) => Promise<void>;
+  updateServiceLog: (logId: string, updates: Partial<Pick<ServiceLog, 'cost' | 'notes' | 'receiptUri'>>) => Promise<void>;
   removeServiceLog: (logId: string) => Promise<void>;
   refreshData: () => void;
 }
@@ -595,6 +596,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await batch.commit();
   }
 
+  async function updateServiceLog(logId: string, updates: Partial<Pick<ServiceLog, 'cost' | 'notes' | 'receiptUri'>>): Promise<void> {
+    await setDoc(doc(db, 'serviceLogs', logId), updates, { merge: true });
+  }
+
   async function removeServiceLog(logId: string): Promise<void> {
     await deleteDoc(doc(db, 'serviceLogs', logId));
   }
@@ -659,6 +664,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setActiveVehicle,
         updateOdometer,
         logService,
+        updateServiceLog,
         removeServiceLog,
         refreshData,
       }}
