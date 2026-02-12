@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, FlatList, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
@@ -28,6 +28,18 @@ export default function DashboardScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { vehicles, dashboardTasks, activeVehicle, tipOfTheDay, maintenanceTasks, serviceLogs } = useData();
   const { user } = useAuth();
+
+  const hasAutoOpened = useRef(false);
+
+  useEffect(() => {
+    if (vehicles.length === 0 && user?.accountType && !hasAutoOpened.current) {
+      hasAutoOpened.current = true;
+      const timer = setTimeout(() => {
+        navigation.navigate('AddVehicle');
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, [vehicles.length, user?.accountType, navigation]);
 
   const showTips = user?.showTips !== false;
 
@@ -127,7 +139,7 @@ export default function DashboardScreen() {
         <>
           <ThemedText type="h3" style={styles.emptyTitle}>No Vehicles Yet</ThemedText>
           <ThemedText type="body" style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-            Add your first vehicle to start tracking maintenance
+            Stay ahead of breakdowns. Add your first vehicle to start tracking maintenance.
           </ThemedText>
           <Pressable
             onPress={() => navigation.navigate('AddVehicle')}

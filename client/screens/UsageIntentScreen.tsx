@@ -105,9 +105,9 @@ export default function UsageIntentScreen() {
           <View style={[styles.iconContainer, { backgroundColor: theme.primary + '20' }]}>
             <Feather name="help-circle" size={32} color={theme.primary} />
           </View>
-          <ThemedText type="h2" style={styles.title}>How will you use DriveIQ?</ThemedText>
+          <ThemedText type="h2" style={styles.title}>Choose your setup.</ThemedText>
           <ThemedText type="body" style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Pick the option that best describes you
+            You can change this later.
           </ThemedText>
         </View>
 
