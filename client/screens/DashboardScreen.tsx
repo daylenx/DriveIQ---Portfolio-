@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { Card } from '@/components/Card';
+import { CostSummaryCard } from '@/components/CostSummaryCard';
 import { useTheme } from '@/hooks/useTheme';
 import { useData } from '@/context/DataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -25,7 +26,7 @@ export default function DashboardScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<NavigationProp>();
-  const { vehicles, dashboardTasks, activeVehicle, tipOfTheDay, maintenanceTasks } = useData();
+  const { vehicles, dashboardTasks, activeVehicle, tipOfTheDay, maintenanceTasks, serviceLogs } = useData();
   const { user } = useAuth();
 
   const showTips = user?.showTips !== false;
@@ -210,6 +211,11 @@ export default function DashboardScreen() {
             {renderSection('Overdue', overdueTasks, colors.danger)}
             {renderSection('Due Soon', dueSoonTasks, colors.warning)}
             {renderSection('Next Up', upcomingTasks, colors.success)}
+
+            <CostSummaryCard
+              serviceLogs={serviceLogs}
+              onUpgrade={() => navigation.navigate('Pricing')}
+            />
           </View>
         )}
         ListEmptyComponent={renderEmpty}

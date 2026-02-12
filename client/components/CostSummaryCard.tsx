@@ -22,8 +22,7 @@ export function CostSummaryCard({ serviceLogs, onUpgrade }: CostSummaryCardProps
   const { theme } = useTheme();
   const { user } = useAuth();
 
-  const proPlans = ['personal_pro', 'fleet_starter', 'fleet_pro'];
-  const isPro = user?.plan && proPlans.includes(user.plan);
+  const isPro = user?.plan && user.plan !== 'free';
 
   const logsWithCost = serviceLogs.filter((log) => log.cost !== undefined && log.cost > 0);
   const totalCost = logsWithCost.reduce((sum, log) => sum + (log.cost || 0), 0);
@@ -68,7 +67,7 @@ export function CostSummaryCard({ serviceLogs, onUpgrade }: CostSummaryCardProps
           <ThemedText type="h4">Cost Summary</ThemedText>
         </View>
         <ThemedText type="body" style={{ color: theme.textSecondary, marginBottom: Spacing.md }}>
-          See how much you've spent on maintenance with DriveIQ Pro.
+          Upgrade to a paid plan to see your maintenance spending breakdown.
         </ThemedText>
         <View style={[styles.previewBlur, { backgroundColor: theme.backgroundSecondary }]}>
           <View style={styles.previewRow}>
