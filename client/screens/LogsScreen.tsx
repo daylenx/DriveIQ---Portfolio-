@@ -37,6 +37,11 @@ export default function LogsScreen() {
     return vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
   };
 
+  const getVehicleUnit = (vehicleId: string) => {
+    const vehicle = vehicles.find((v) => v.id === vehicleId);
+    return vehicle?.odometerUnit === 'km' ? 'km' : 'mi';
+  };
+
   const renderLog = ({ item }: { item: ServiceLog }) => (
     <Card
       style={styles.logCard}
@@ -67,7 +72,7 @@ export default function LogsScreen() {
         <View style={styles.logDetail}>
           <Feather name="activity" size={14} color={theme.textSecondary} />
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.odometer.toLocaleString()} mi
+            {item.odometer.toLocaleString()} {getVehicleUnit(item.vehicleId)}
           </ThemedText>
         </View>
         {item.cost ? (
