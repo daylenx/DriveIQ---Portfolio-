@@ -5,6 +5,6 @@
  * Set PAYWALLS_ENABLED = true when ready for production payments.
  */
 
-export const PAYWALLS_ENABLED = false;
+export const PAYWALLS_ENABLED = true;
 
 export const DEV_PREVIEW_PAYWALL = true;
