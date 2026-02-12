@@ -456,19 +456,28 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
     if (!offerings || planId === 'free') return [];
 
     const entitlementId = planId as EntitlementId;
+    const searchTerms = [
+      entitlementId.toLowerCase(),
+      entitlementId.replace('_', '').toLowerCase(),
+      entitlementId.replace('_', '-').toLowerCase(),
+    ];
     
+    // First check if there's a named offering matching this plan
+    const namedOffering = offerings.all[entitlementId] || offerings.all[planId];
+    if (namedOffering?.availablePackages?.length) {
+      return namedOffering.availablePackages;
+    }
+
+    // Collect all packages from all offerings
     const allPackages: PurchasesPackage[] = [];
     
-    // Check current offering first
     if (offerings.current?.availablePackages) {
       allPackages.push(...offerings.current.availablePackages);
     }
 
-    // Also check all named offerings
     Object.values(offerings.all).forEach(offering => {
       if (offering.availablePackages) {
         offering.availablePackages.forEach(pkg => {
-          // Avoid duplicates
           if (!allPackages.find(p => p.identifier === pkg.identifier)) {
             allPackages.push(pkg);
           }
@@ -476,10 +485,10 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
       }
     });
 
-    // Filter packages by entitlement ID in product identifier
+    // Filter packages by matching product identifier against plan name variants
     return allPackages.filter(pkg => {
       const productId = pkg.product.identifier.toLowerCase();
-      return productId.includes(entitlementId.replace('_', ''));
+      return searchTerms.some(term => productId.includes(term));
     });
   };
 

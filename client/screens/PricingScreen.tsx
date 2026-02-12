@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Platform, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
+import { PurchasesPackage } from 'react-native-purchases';
 
 import { ThemedView } from '@/components/ThemedView';
 import { ThemedText } from '@/components/ThemedText';
@@ -19,10 +20,25 @@ interface PlanCardProps {
   plan: Plan;
   isCurrentPlan: boolean;
   onSelect: () => void;
+  storePrice?: string | null;
+  isPaywallActive: boolean;
+  isPurchasing: boolean;
 }
 
-function PlanCard({ plan, isCurrentPlan, onSelect }: PlanCardProps) {
+function PlanCard({ plan, isCurrentPlan, onSelect, storePrice, isPaywallActive, isPurchasing }: PlanCardProps) {
   const { theme } = useTheme();
+
+  const displayPrice = storePrice || plan.priceCopy;
+
+  const buttonLabel = isCurrentPlan
+    ? 'Current Plan'
+    : plan.id === 'free'
+      ? 'Downgrade'
+      : isPaywallActive
+        ? 'Subscribe'
+        : DEV_PREVIEW_PAYWALL
+          ? 'Select Plan (Preview)'
+          : 'Select Plan';
 
   return (
     <Card
@@ -31,10 +47,10 @@ function PlanCard({ plan, isCurrentPlan, onSelect }: PlanCardProps) {
         ...styles.planCard,
         ...(isCurrentPlan ? { borderWidth: 2, borderColor: theme.primary } : {}),
       }}
-      onPress={onSelect}
+      onPress={isCurrentPlan ? undefined : onSelect}
     >
       <View style={styles.planHeader}>
-        <View>
+        <View style={{ flex: 1 }}>
           <ThemedText type="h4">{plan.name}</ThemedText>
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             {plan.description}
@@ -50,7 +66,7 @@ function PlanCard({ plan, isCurrentPlan, onSelect }: PlanCardProps) {
       </View>
 
       <ThemedText type="h2" style={styles.price}>
-        {plan.priceCopy}
+        {displayPrice}
       </ThemedText>
 
       <View style={styles.features}>
@@ -64,11 +80,12 @@ function PlanCard({ plan, isCurrentPlan, onSelect }: PlanCardProps) {
 
       {!isCurrentPlan ? (
         <Pressable
-          style={[styles.selectButton, { backgroundColor: theme.primary }]}
+          style={[styles.selectButton, { backgroundColor: theme.primary, opacity: isPurchasing ? 0.6 : 1 }]}
           onPress={onSelect}
+          disabled={isPurchasing}
         >
           <ThemedText type="body" style={{ color: '#FFFFFF', fontWeight: '600' }}>
-            {DEV_PREVIEW_PAYWALL ? 'Select Plan (Preview)' : 'Select Plan'}
+            {buttonLabel}
           </ThemedText>
         </Pressable>
       ) : null}
@@ -104,14 +121,38 @@ export default function PricingScreen() {
 
   const isPaywallsActive = PAYWALLS_ENABLED && Platform.OS === 'ios';
 
+  const storePrices = useMemo(() => {
+    const prices: Partial<Record<PlanId, string>> = {};
+    if (!offerings) return prices;
+
+    const paidPlans: PlanId[] = ['personal_pro', 'family', 'fleet_starter', 'fleet_pro'];
+    for (const planId of paidPlans) {
+      const packages = getPackagesForPlan(planId);
+      if (packages.length > 0) {
+        const pkg = packages[0];
+        prices[planId] = `${pkg.product.priceString}/month`;
+      }
+    }
+    return prices;
+  }, [offerings, getPackagesForPlan]);
+
   const handleSelectPlan = async (planId: PlanId) => {
     if (planId === currentPlanId) return;
+
+    if (planId === 'free') {
+      Alert.alert(
+        'Downgrade to Free',
+        'Your current subscription features will remain active until the end of your billing period. You can manage your subscription in your device Settings.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
     
     if (isPaywallsActive) {
       const packages = getPackagesForPlan(planId);
       
       if (packages.length === 0) {
-        Alert.alert('Not Available', 'This plan is not available for purchase at this time.');
+        Alert.alert('Not Available', 'This plan is not available for purchase at this time. Please check back later.');
         return;
       }
 
@@ -128,6 +169,7 @@ export default function PricingScreen() {
       setIsPurchasing(false);
 
       if (success) {
+        Alert.alert('Subscribed', `You're now on the ${PLANS[planId].name} plan. Enjoy your new features!`);
         navigation.goBack();
       }
     } else if (DEV_PREVIEW_PAYWALL) {
@@ -222,6 +264,9 @@ export default function PricingScreen() {
               plan={PLANS[planId]}
               isCurrentPlan={currentPlanId === planId}
               onSelect={() => handleSelectPlan(planId)}
+              storePrice={storePrices[planId]}
+              isPaywallActive={isPaywallsActive}
+              isPurchasing={isPurchasing}
             />
           ))}
         </View>
@@ -234,11 +279,14 @@ export default function PricingScreen() {
               plan={PLANS[planId]}
               isCurrentPlan={currentPlanId === planId}
               onSelect={() => handleSelectPlan(planId)}
+              storePrice={storePrices[planId]}
+              isPaywallActive={isPaywallsActive}
+              isPurchasing={isPurchasing}
             />
           ))}
         </View>
 
-        {Platform.OS === 'ios' && PAYWALLS_ENABLED ? (
+        {Platform.OS === 'ios' ? (
           <Pressable
             style={styles.restoreButton}
             onPress={handleRestorePurchases}
