@@ -139,21 +139,27 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
     const planId: PlanId = entitlement ? ENTITLEMENT_TO_PLAN[entitlement] : 'free';
     const plan = PLANS[planId];
     
-    const planData = {
+    // Only write fields allowed by Firestore security rules
+    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked
+    const firestoreUpdate = {
+      plan: planId,
+      accountType: plan.accountType,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      await setDoc(doc(db, 'users', userId), firestoreUpdate, { merge: true });
+    } catch (error) {
+      console.error('[RevenueCat] Failed to sync plan to Firestore:', error);
+    }
+
+    // Notify parent component of plan change (includes all fields for local state)
+    await onPlanUpdate({
       plan: planId,
       accountType: plan.accountType,
       vehicleLimit: plan.vehicleLimit,
       userLimit: plan.userLimit,
-    };
-
-    // Update Firestore with current plan data
-    await setDoc(doc(db, 'users', userId), {
-      ...planData,
-      updatedAt: Date.now(),
-    }, { merge: true });
-
-    // Notify parent component of plan change
-    await onPlanUpdate(planData);
+    });
   }, [onPlanUpdate]);
 
   /**
