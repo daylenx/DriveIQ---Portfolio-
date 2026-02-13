@@ -12,7 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
 import { useFleet } from '@/context/FleetContext';
 import { Spacing, BorderRadius, Colors, ThemeMode } from '@/constants/theme';
-import { PLANS, planSupportsMultiUser } from '@/constants/plans';
+import { PLANS, planSupportsMultiUser, getFleetRoleLabel, getOwnerLabel, isFleetPlan } from '@/constants/plans';
 import { DEV_PREVIEW_PAYWALL } from '@/constants/featureFlags';
 import { getApiUrl } from '@/lib/query-client';
 
@@ -250,7 +250,7 @@ export default function SettingsScreen() {
                 <View style={styles.fleetBadgeRow}>
                   <View style={[styles.roleBadge, { backgroundColor: isFleetAdmin ? theme.primary : theme.backgroundSecondary }]}>
                     <ThemedText type="small" style={{ color: isFleetAdmin ? '#FFFFFF' : theme.textSecondary, fontWeight: '600' }}>
-                      {isFleetAdmin ? 'Admin' : myFleetRole === 'driver' ? 'Driver' : 'Member'}
+                      {isFleetAdmin ? 'Operations Manager' : myFleetRole === 'driver' ? 'Driver' : 'Member'}
                     </ThemedText>
                   </View>
                 </View>

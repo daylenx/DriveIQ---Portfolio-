@@ -179,3 +179,25 @@ export function planSupportsMultiUser(planId: PlanId): boolean {
   const plan = getPlan(planId);
   return plan.supportsMultiUser;
 }
+
+export function getFleetRoleLabel(role: string, planId?: PlanId): string {
+  if (role === 'admin') {
+    return 'Operations Manager';
+  }
+  return 'Driver';
+}
+
+export function getOwnerLabel(planId: PlanId): string {
+  const plan = getPlan(planId);
+  if (plan.accountType === 'fleet') {
+    return 'Operations Manager';
+  }
+  if (plan.supportsMultiUser) {
+    return 'Account Owner';
+  }
+  return 'Owner';
+}
+
+export function isFleetPlan(planId: PlanId): boolean {
+  return planId === 'fleet_starter' || planId === 'fleet_pro';
+}

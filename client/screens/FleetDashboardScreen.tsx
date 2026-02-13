@@ -145,7 +145,7 @@ export default function FleetDashboardScreen() {
         members: fleetMembers.map(m => ({
           name: m.displayName || '',
           email: m.email || '',
-          role: m.role === 'admin' ? 'Admin' : 'Driver',
+          role: m.role === 'admin' ? 'Operations Manager' : 'Driver',
           joinedAt: m.createdAt ? new Date(m.createdAt).toLocaleDateString() : '',
           assignedVehicles: fleetVehicles.filter(v => v.userId === m.userId).length
         })),
@@ -488,7 +488,7 @@ function DriversTab({ members, vehicles }: { members: FleetMember[]; vehicles: V
         </View>
         <View style={[styles.roleBadge, { backgroundColor: item.role === 'admin' ? theme.primary + '20' : theme.accent + '20' }]}>
           <ThemedText type="small" style={{ color: item.role === 'admin' ? theme.primary : theme.accent }}>
-            {item.role === 'admin' ? 'Admin' : 'Driver'}
+            {item.role === 'admin' ? 'Ops Manager' : 'Driver'}
           </ThemedText>
         </View>
       </View>

@@ -45,7 +45,7 @@ export function FleetInvitePromptModal() {
     }
   };
 
-  const roleLabel = myPendingInvite.role === 'admin' ? 'Admin' : 'Driver';
+  const roleLabel = myPendingInvite.role === 'admin' ? 'Operations Manager' : 'Driver';
 
   return (
     <Modal
