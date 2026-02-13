@@ -25,6 +25,7 @@ import {
   updateProfile,
   sendPasswordResetEmail,
   OAuthProvider,
+  GoogleAuthProvider,
   signInWithCredential,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
@@ -39,6 +40,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signInWithApple: () => Promise<void>;
+  signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -234,9 +236,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  /**
-   * Sends a password reset email to the specified address.
-   */
+  async function signInWithGoogle(idToken: string) {
+    const credential = GoogleAuthProvider.credential(idToken);
+    const userCredential = await signInWithCredential(auth, credential);
+    const firebaseUser = userCredential.user;
+
+    const userDocRef = doc(db, 'users', firebaseUser.uid);
+    const userDoc = await getDoc(userDocRef);
+
+    if (!userDoc.exists()) {
+      const displayName = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
+      const newUser: User = {
+        id: firebaseUser.uid,
+        email: firebaseUser.email || '',
+        displayName,
+        showTips: true,
+        themeMode: 'light',
+        createdAt: Date.now(),
+      };
+      await setDoc(userDocRef, newUser);
+      setUser(newUser);
+    }
+  }
+
   async function resetPassword(email: string) {
     await sendPasswordResetEmail(auth, email);
   }
@@ -454,6 +476,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signUp,
         signInWithApple,
+        signInWithGoogle,
         signOut,
         deleteAccount,
         resetPassword,
