@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
+import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { Button } from '@/components/Button';
@@ -10,10 +13,12 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 
+WebBrowser.maybeCompleteAuthSession();
+
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
-  const { signIn, signUp, signInWithApple, resetPassword } = useAuth();
+  const { signIn, signUp, signInWithApple, signInWithGoogle, resetPassword } = useAuth();
   
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -21,13 +26,37 @@ export default function AuthScreen() {
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
+
+  const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+
+  const [googleRequest, googleResponse, googlePromptAsync] = Google.useAuthRequest({
+    iosClientId: googleIosClientId,
+    webClientId: googleWebClientId,
+  });
 
   useEffect(() => {
     if (Platform.OS === 'ios') {
       AppleAuthentication.isAvailableAsync().then(setIsAppleAvailable);
     }
   }, []);
+
+  useEffect(() => {
+    if (googleResponse?.type === 'success') {
+      const idToken = googleResponse.authentication?.idToken;
+      if (idToken) {
+        setIsGoogleLoading(true);
+        signInWithGoogle(idToken)
+          .catch((error: any) => {
+            console.error('Google Sign-In Firebase error:', error);
+            Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
+          })
+          .finally(() => setIsGoogleLoading(false));
+      }
+    }
+  }, [googleResponse]);
 
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
@@ -95,6 +124,25 @@ export default function AuthScreen() {
       }
     } finally {
       setIsAppleLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!googleWebClientId) {
+      Alert.alert('Configuration Required', 'Google Sign-In is not configured yet. Please add the Google client IDs.');
+      return;
+    }
+    setIsGoogleLoading(true);
+    try {
+      await googlePromptAsync();
+    } catch (error: any) {
+      if (error?.code === 'ERR_REQUEST_CANCELED') {
+        return;
+      }
+      console.error('Google Sign-In error:', error);
+      Alert.alert('Error', 'Failed to start Google Sign-In. Please try again.');
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
 
@@ -202,16 +250,36 @@ export default function AuthScreen() {
           ) : null}
         </View>
 
-        {Platform.OS === 'ios' ? (
-          <View style={styles.appleSection}>
-            <View style={styles.divider}>
-              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-              <ThemedText type="body" style={{ color: theme.textSecondary, paddingHorizontal: Spacing.md }}>
-                or
-              </ThemedText>
-              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-            </View>
+        <View style={styles.socialSection}>
+          <View style={styles.divider}>
+            <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+            <ThemedText type="body" style={{ color: theme.textSecondary, paddingHorizontal: Spacing.md }}>
+              or
+            </ThemedText>
+            <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+          </View>
 
+          <Pressable
+            onPress={handleGoogleSignIn}
+            disabled={isGoogleLoading || isLoading || isAppleLoading}
+            style={[styles.googleButton, { backgroundColor: isDark ? '#FFFFFF' : '#FFFFFF', borderColor: theme.border }]}
+          >
+            {isGoogleLoading ? (
+              <ActivityIndicator size="small" color="#4285F4" />
+            ) : (
+              <>
+                <Image
+                  source={{ uri: 'https://developers.google.com/identity/images/g-logo.png' }}
+                  style={styles.googleIcon}
+                />
+                <ThemedText type="body" style={{ color: '#1F1F1F', fontWeight: '500' }}>
+                  Sign in with Google
+                </ThemedText>
+              </>
+            )}
+          </Pressable>
+
+          {Platform.OS === 'ios' ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
               buttonStyle={isDark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
@@ -219,8 +287,8 @@ export default function AuthScreen() {
               style={styles.appleButton}
               onPress={handleAppleSignIn}
             />
-          </View>
-        ) : null}
+          ) : null}
+        </View>
 
         <View style={styles.footer}>
           <ThemedText type="body" style={{ color: theme.textSecondary }}>
@@ -288,17 +356,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.sm,
   },
-  appleSection: {
+  socialSection: {
     marginBottom: Spacing['2xl'],
+    gap: Spacing.md,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.sm,
   },
   dividerLine: {
     flex: 1,
     height: 1,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: Spacing.buttonHeight,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    gap: Spacing.md,
+  },
+  googleIcon: {
+    width: 20,
+    height: 20,
   },
   appleButton: {
     width: '100%',
