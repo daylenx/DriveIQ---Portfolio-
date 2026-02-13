@@ -259,6 +259,7 @@ export default function AuthScreen() {
             <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
           </View>
 
+          {/* Google Sign-In temporarily disabled
           <Pressable
             onPress={handleGoogleSignIn}
             disabled={isGoogleLoading || isLoading || isAppleLoading}
@@ -278,6 +279,7 @@ export default function AuthScreen() {
               </>
             )}
           </Pressable>
+          */}
 
           {Platform.OS === 'ios' ? (
             <AppleAuthentication.AppleAuthenticationButton
