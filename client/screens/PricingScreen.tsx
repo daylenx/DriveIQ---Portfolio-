@@ -180,6 +180,28 @@ export default function PricingScreen() {
           return;
         }
       }
+      
+      const currentIsFleet = accountType === 'fleet';
+      const newIsFleet = PLANS[planId].accountType === 'fleet';
+      if (currentIsFleet && !newIsFleet && fleet) {
+        Alert.alert(
+          'Switch to Personal Plan',
+          'Switching from a fleet plan will remove your fleet management features. Your fleet data will be preserved but you will no longer have access to fleet tools.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { 
+              text: 'Switch Plan', 
+              style: 'destructive',
+              onPress: async () => {
+                await updatePlan(planId);
+                navigation.goBack();
+              }
+            },
+          ]
+        );
+        return;
+      }
+      
       await updatePlan(planId);
       navigation.goBack();
     }

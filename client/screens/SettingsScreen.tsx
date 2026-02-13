@@ -380,7 +380,7 @@ export default function SettingsScreen() {
                 </ThemedText>
               </Pressable>
             ) : null}
-            {planSupportsMultiUser(currentPlan) && fleet ? (
+            {planSupportsMultiUser(currentPlan) && (fleet || currentPlan === 'family') ? (
               renderSettingItem(
                 'users',
                 'Members',

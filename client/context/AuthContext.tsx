@@ -379,21 +379,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /**
    * Updates the user's plan (for simulated upgrades in dev mode).
+   * Handles fleet <-> non-fleet transitions by clearing/setting fleet fields.
    */
   async function updatePlan(planId: PlanId) {
     if (!user) return;
     if (!auth.currentUser) return;
     
     const plan = PLANS[planId];
+    const wasFleetPlan = user.accountType === 'fleet';
+    const isNowFleetPlan = plan.accountType === 'fleet';
     
-    // Only write fields allowed by Firestore security rules
-    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked
-    const firestoreUpdate = {
+    const firestoreUpdate: Record<string, any> = {
       plan: planId,
       accountType: plan.accountType,
       role: 'primary' as const,
       updatedAt: Date.now(),
     };
+    
+    if (wasFleetPlan && !isNowFleetPlan) {
+      firestoreUpdate.fleetId = null;
+      firestoreUpdate.fleetRole = null;
+    }
     
     const updatedUser: User = {
       ...user,
@@ -403,12 +409,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLifetime: plan.isLifetime,
     };
     
+    if (wasFleetPlan && !isNowFleetPlan) {
+      (updatedUser as any).fleetId = null;
+      (updatedUser as any).fleetRole = null;
+    }
+    
     skipSnapshotUntilRef.current = Date.now() + 5000;
     setUser(updatedUser);
     
     try {
       await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
-      console.log('[AuthContext] Plan updated to:', planId);
+      console.log('[AuthContext] Plan updated to:', planId, wasFleetPlan && !isNowFleetPlan ? '(fleet features removed)' : '');
     } catch (error) {
       console.error('[AuthContext] Failed to update plan:', error);
     }
@@ -425,24 +436,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const freePlan = PLANS.free;
     
-    const firestoreUpdate = {
+    const firestoreUpdate: Record<string, any> = {
       plan: 'free' as PlanId,
+      accountType: 'personal' as AccountType,
+      fleetId: null,
+      fleetRole: null,
       updatedAt: Date.now(),
     };
     
     const updatedUser: User = {
       ...user,
-      ...firestoreUpdate,
+      plan: 'free' as PlanId,
+      accountType: 'personal' as AccountType,
       vehicleLimit: freePlan.vehicleLimit,
       isLifetime: false,
+      updatedAt: Date.now(),
     };
+    (updatedUser as any).fleetId = null;
+    (updatedUser as any).fleetRole = null;
     
     skipSnapshotUntilRef.current = Date.now() + 5000;
     setUser(updatedUser);
     
     try {
       await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
-      console.log('[AuthContext] Plan reset to free');
+      console.log('[AuthContext] Plan reset to free (fleet features cleared)');
     } catch (error) {
       console.error('[AuthContext] Failed to reset plan:', error);
     }
