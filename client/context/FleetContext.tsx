@@ -214,29 +214,38 @@ export function FleetProvider({ children }: { children: ReactNode }) {
       vehicleLimit: vehicleLimitValue,
     };
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'fleets', fleetId), newFleet);
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'fleets', fleetId), newFleet);
 
-    const ownerMember: FleetMember = {
-      id: user.id,
-      fleetId,
-      userId: user.id,
-      role: 'admin',
-      createdAt: Date.now(),
-    };
-    batch.set(doc(db, 'fleets', fleetId, 'members', user.id), ownerMember);
+      const ownerMember: FleetMember = {
+        id: user.id,
+        fleetId,
+        userId: user.id,
+        role: 'admin',
+        createdAt: Date.now(),
+      };
+      batch.set(doc(db, 'fleets', fleetId, 'members', user.id), ownerMember);
 
-    batch.update(doc(db, 'users', user.id), {
-      fleetId,
-      fleetRole: 'admin',
-      accountType: 'fleet',
-    });
+      batch.update(doc(db, 'users', user.id), {
+        fleetId,
+        fleetRole: 'admin',
+        accountType: 'fleet',
+      });
 
-    await batch.commit();
-    
-    await migrateUserDataToFleet(user.id, fleetId);
+      await batch.commit();
+    } catch (error) {
+      console.error('FleetContext: Failed to create fleet:', error);
+      throw new Error('Failed to create fleet. Please try again.');
+    }
+
+    try {
+      await migrateUserDataToFleet(user.id, fleetId);
+    } catch (error) {
+      console.error('FleetContext: Fleet created but data migration failed:', error);
+    }
+
     await refreshUserProfile();
-
     return fleetId;
   }
   
@@ -312,7 +321,12 @@ export function FleetProvider({ children }: { children: ReactNode }) {
       invitedBy: user.id,
     };
 
-    await setDoc(doc(db, 'fleetInvites', inviteId), invite);
+    try {
+      await setDoc(doc(db, 'fleetInvites', inviteId), invite);
+    } catch (error) {
+      console.error('FleetContext: Failed to send invite:', error);
+      throw new Error('Failed to send invitation. Please try again.');
+    }
   }
 
   async function removeMember(memberId: string): Promise<void> {
@@ -323,14 +337,19 @@ export function FleetProvider({ children }: { children: ReactNode }) {
     if (!memberToRemove) throw new Error('Member not found');
     if (memberToRemove.userId === user.id) throw new Error('Cannot remove yourself');
 
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'fleets', fleet.id, 'members', memberId));
-    batch.update(doc(db, 'users', memberToRemove.userId), {
-      fleetId: null,
-      fleetRole: null,
-      accountType: 'personal',
-    });
-    await batch.commit();
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'fleets', fleet.id, 'members', memberId));
+      batch.update(doc(db, 'users', memberToRemove.userId), {
+        fleetId: null,
+        fleetRole: null,
+        accountType: 'personal',
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error('FleetContext: Failed to remove member:', error);
+      throw new Error('Failed to remove member. Please try again.');
+    }
   }
 
   async function updateMemberRole(memberId: string, role: FleetRole): Promise<void> {
@@ -341,17 +360,27 @@ export function FleetProvider({ children }: { children: ReactNode }) {
     if (!memberToUpdate) throw new Error('Member not found');
     if (memberToUpdate.userId === user.id) throw new Error('Cannot change your own role');
 
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'fleets', fleet.id, 'members', memberId), { role });
-    batch.update(doc(db, 'users', memberToUpdate.userId), { fleetRole: role });
-    await batch.commit();
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'fleets', fleet.id, 'members', memberId), { role });
+      batch.update(doc(db, 'users', memberToUpdate.userId), { fleetRole: role });
+      await batch.commit();
+    } catch (error) {
+      console.error('FleetContext: Failed to update member role:', error);
+      throw new Error('Failed to update role. Please try again.');
+    }
   }
 
   async function cancelInvite(inviteId: string): Promise<void> {
     if (!user || !fleet) throw new Error('Fleet not initialized');
     if (!isFleetAdmin) throw new Error('Only admins can cancel invites');
 
-    await deleteDoc(doc(db, 'fleetInvites', inviteId));
+    try {
+      await deleteDoc(doc(db, 'fleetInvites', inviteId));
+    } catch (error) {
+      console.error('FleetContext: Failed to cancel invite:', error);
+      throw new Error('Failed to cancel invitation. Please try again.');
+    }
   }
 
   async function acceptInvite(): Promise<void> {
@@ -365,15 +394,20 @@ export function FleetProvider({ children }: { children: ReactNode }) {
       createdAt: Date.now(),
     };
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'fleets', myPendingInvite.fleetId, 'members', user.id), newMember);
-    batch.delete(doc(db, 'fleetInvites', myPendingInvite.id));
-    batch.update(doc(db, 'users', user.id), {
-      fleetId: myPendingInvite.fleetId,
-      fleetRole: myPendingInvite.role,
-      accountType: 'fleet',
-    });
-    await batch.commit();
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'fleets', myPendingInvite.fleetId, 'members', user.id), newMember);
+      batch.delete(doc(db, 'fleetInvites', myPendingInvite.id));
+      batch.update(doc(db, 'users', user.id), {
+        fleetId: myPendingInvite.fleetId,
+        fleetRole: myPendingInvite.role,
+        accountType: 'fleet',
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error('FleetContext: Failed to accept invite:', error);
+      throw new Error('Failed to join fleet. Please try again.');
+    }
     
     await refreshUserProfile();
   }
@@ -381,21 +415,31 @@ export function FleetProvider({ children }: { children: ReactNode }) {
   async function declineInvite(): Promise<void> {
     if (!myPendingInvite) throw new Error('No pending invite');
 
-    await deleteDoc(doc(db, 'fleetInvites', myPendingInvite.id));
+    try {
+      await deleteDoc(doc(db, 'fleetInvites', myPendingInvite.id));
+    } catch (error) {
+      console.error('FleetContext: Failed to decline invite:', error);
+      throw new Error('Failed to decline invitation. Please try again.');
+    }
   }
 
   async function leaveFleet(): Promise<void> {
     if (!user || !fleet) throw new Error('Not a fleet member');
     if (fleet.createdBy === user.id) throw new Error('Fleet owner cannot leave. Delete the fleet instead.');
 
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'fleets', fleet.id, 'members', user.id));
-    batch.update(doc(db, 'users', user.id), {
-      fleetId: null,
-      fleetRole: null,
-      accountType: 'personal',
-    });
-    await batch.commit();
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'fleets', fleet.id, 'members', user.id));
+      batch.update(doc(db, 'users', user.id), {
+        fleetId: null,
+        fleetRole: null,
+        accountType: 'personal',
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error('FleetContext: Failed to leave fleet:', error);
+      throw new Error('Failed to leave fleet. Please try again.');
+    }
     
     await refreshUserProfile();
   }
