@@ -50,7 +50,7 @@ import Purchases, {
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PlanId, AccountType, User } from '@/types';
-import { PLANS } from '@/constants/plans';
+import { PLANS, isFleetPlan } from '@/constants/plans';
 import Constants from 'expo-constants';
 
 // API key can come from expo config (preferred) or environment variable
@@ -134,26 +134,34 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
    */
   const syncFirebaseWithEntitlement = useCallback(async (
     userId: string,
-    entitlement: EntitlementId | null
+    entitlement: EntitlementId | null,
+    previousPlan?: PlanId
   ) => {
     const planId: PlanId = entitlement ? ENTITLEMENT_TO_PLAN[entitlement] : 'free';
     const plan = PLANS[planId];
     
-    // Only write fields allowed by Firestore security rules
-    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked
-    const firestoreUpdate = {
+    const wasFleetPlan = previousPlan ? isFleetPlan(previousPlan) : false;
+    const isNowFleetPlan = isFleetPlan(planId);
+    const needsFleetCleanup = wasFleetPlan && !isNowFleetPlan;
+    
+    const firestoreUpdate: Record<string, any> = {
       plan: planId,
       accountType: plan.accountType,
       updatedAt: Date.now(),
     };
+    
+    if (needsFleetCleanup) {
+      firestoreUpdate.fleetId = null;
+      firestoreUpdate.fleetRole = null;
+    }
 
     try {
       await setDoc(doc(db, 'users', userId), firestoreUpdate, { merge: true });
+      console.log('[RevenueCat] Synced plan to Firestore:', planId, needsFleetCleanup ? '(fleet fields cleared)' : '');
     } catch (error) {
       console.error('[RevenueCat] Failed to sync plan to Firestore:', error);
     }
 
-    // Notify parent component of plan change (includes all fields for local state)
     await onPlanUpdate({
       plan: planId,
       accountType: plan.accountType,
@@ -273,9 +281,8 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
             const entitlement = getActiveEntitlement(info);
             const expectedPlan = entitlement ? ENTITLEMENT_TO_PLAN[entitlement] : 'free';
             
-            // Sync if plans don't match (subscription changed externally)
             if (user.plan !== expectedPlan) {
-              await syncFirebaseWithEntitlement(user.id, entitlement);
+              await syncFirebaseWithEntitlement(user.id, entitlement, user.plan || 'free');
             }
           }
         } catch (error: any) {
@@ -346,10 +353,9 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
     const listener = (info: CustomerInfo) => {
       setCustomerInfo(info);
       
-      // Sync Firebase whenever subscription changes
       if (user) {
         const entitlement = getActiveEntitlement(info);
-        syncFirebaseWithEntitlement(user.id, entitlement);
+        syncFirebaseWithEntitlement(user.id, entitlement, user.plan || 'free');
       }
     };
 
@@ -385,9 +391,8 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
       const { customerInfo: info } = await Purchases.purchasePackage(pkg);
       setCustomerInfo(info);
 
-      // Immediately sync new entitlement to Firebase
       const entitlement = getActiveEntitlement(info);
-      await syncFirebaseWithEntitlement(user.id, entitlement);
+      await syncFirebaseWithEntitlement(user.id, entitlement, user.plan || 'free');
 
       setIsLoading(false);
       return true;
@@ -429,7 +434,7 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
       setCustomerInfo(info);
 
       const entitlement = getActiveEntitlement(info);
-      await syncFirebaseWithEntitlement(user.id, entitlement);
+      await syncFirebaseWithEntitlement(user.id, entitlement, user.plan || 'free');
 
       setIsLoading(false);
 
@@ -504,7 +509,7 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
       setCustomerInfo(info);
 
       const entitlement = getActiveEntitlement(info);
-      await syncFirebaseWithEntitlement(user.id, entitlement);
+      await syncFirebaseWithEntitlement(user.id, entitlement, user.plan || 'free');
     } catch (error) {
       console.error('Error syncing entitlements:', error);
     }

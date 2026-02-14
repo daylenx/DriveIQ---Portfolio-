@@ -31,7 +31,7 @@ import {
 import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { User, PlanId, AccountType } from '@/types';
-import { PLANS } from '@/constants/plans';
+import { PLANS, isFleetPlan, needsDowngradeCleanup } from '@/constants/plans';
 
 interface AuthContextType {
   user: User | null;
@@ -342,10 +342,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     
+    const previousUser = { ...user };
     const defaultPlan: PlanId = preferredPlan || (accountType === 'fleet' ? 'fleet_starter' : 'free');
     
-    // Only write fields allowed by Firestore security rules
-    // vehicleLimit, subscriptionPlan, subscriptionStatus, entitlements are blocked by rules
     const firestoreUpdate = {
       accountType,
       plan: defaultPlan,
@@ -360,20 +359,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLifetime: plan.isLifetime,
     };
     
-    // Block snapshot listener to prevent stale data overwriting optimistic update
     skipSnapshotUntilRef.current = Date.now() + 5000;
-    
-    // Optimistically update local state first
     setUser(updatedUser);
     
     try {
       await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
       console.log('[AuthContext] Account type saved to Firestore:', accountType);
     } catch (error) {
-      console.error('[AuthContext] Failed to save account type to Firestore:', error);
+      console.error('[AuthContext] Failed to save account type, reverting:', error);
+      setUser(previousUser);
     }
     
-    // Clear the skip flag now that Firestore is synced
     skipSnapshotUntilRef.current = 0;
   }
 
@@ -385,9 +381,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     if (!auth.currentUser) return;
     
+    const previousUser = { ...user };
     const plan = PLANS[planId];
-    const wasFleetPlan = user.accountType === 'fleet';
-    const isNowFleetPlan = plan.accountType === 'fleet';
+    const downgrade = needsDowngradeCleanup(user.plan || 'free', planId);
     
     const firestoreUpdate: Record<string, any> = {
       plan: planId,
@@ -396,20 +392,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: Date.now(),
     };
     
-    if (wasFleetPlan && !isNowFleetPlan) {
+    if (downgrade.clearFleet) {
       firestoreUpdate.fleetId = null;
       firestoreUpdate.fleetRole = null;
     }
     
     const updatedUser: User = {
       ...user,
-      ...firestoreUpdate,
+      plan: planId,
+      accountType: plan.accountType,
+      role: 'primary' as const,
       vehicleLimit: plan.vehicleLimit,
       userLimit: plan.userLimit,
       isLifetime: plan.isLifetime,
+      updatedAt: Date.now(),
     };
     
-    if (wasFleetPlan && !isNowFleetPlan) {
+    if (downgrade.clearFleet) {
       (updatedUser as any).fleetId = null;
       (updatedUser as any).fleetRole = null;
     }
@@ -419,9 +418,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     try {
       await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
-      console.log('[AuthContext] Plan updated to:', planId, wasFleetPlan && !isNowFleetPlan ? '(fleet features removed)' : '');
+      console.log('[AuthContext] Plan updated to:', planId, downgrade.clearFleet ? '(fleet features removed)' : '');
     } catch (error) {
-      console.error('[AuthContext] Failed to update plan:', error);
+      console.error('[AuthContext] Failed to update plan, reverting:', error);
+      setUser(previousUser);
     }
     
     skipSnapshotUntilRef.current = 0;
@@ -434,6 +434,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     if (!auth.currentUser) return;
     
+    const previousUser = { ...user };
     const freePlan = PLANS.free;
     
     const firestoreUpdate: Record<string, any> = {
@@ -462,7 +463,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await setDoc(doc(db, 'users', auth.currentUser.uid), firestoreUpdate, { merge: true });
       console.log('[AuthContext] Plan reset to free (fleet features cleared)');
     } catch (error) {
-      console.error('[AuthContext] Failed to reset plan:', error);
+      console.error('[AuthContext] Failed to reset plan, reverting:', error);
+      setUser(previousUser);
     }
     
     skipSnapshotUntilRef.current = 0;
