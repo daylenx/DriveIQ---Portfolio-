@@ -50,6 +50,7 @@ import { useFleet } from '@/context/FleetContext';
 import { useData } from '@/context/DataContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { Vehicle, ServiceLog, FleetMember, DashboardTask } from '@/types';
+import { getFleetRoleLabel } from '@/constants/plans';
 import { getApiUrl } from '@/lib/query-client';
 
 type TabId = 'overview' | 'vehicles' | 'drivers' | 'logs' | 'costs' | 'reminders';
@@ -145,7 +146,7 @@ export default function FleetDashboardScreen() {
         members: fleetMembers.map(m => ({
           name: m.displayName || '',
           email: m.email || '',
-          role: m.role === 'admin' ? 'Operations Manager' : 'Driver',
+          role: getFleetRoleLabel(m.role),
           joinedAt: m.createdAt ? new Date(m.createdAt).toLocaleDateString() : '',
           assignedVehicles: fleetVehicles.filter(v => v.userId === m.userId).length
         })),
@@ -488,7 +489,7 @@ function DriversTab({ members, vehicles }: { members: FleetMember[]; vehicles: V
         </View>
         <View style={[styles.roleBadge, { backgroundColor: item.role === 'admin' ? theme.primary + '20' : theme.accent + '20' }]}>
           <ThemedText type="small" style={{ color: item.role === 'admin' ? theme.primary : theme.accent }}>
-            {item.role === 'admin' ? 'Ops Manager' : 'Driver'}
+            {getFleetRoleLabel(item.role)}
           </ThemedText>
         </View>
       </View>

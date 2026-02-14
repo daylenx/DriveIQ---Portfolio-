@@ -14,6 +14,7 @@ import { useFleet } from '@/context/FleetContext';
 import { useData } from '@/context/DataContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Spacing, BorderRadius } from '@/constants/theme';
+import { getFleetRoleLabel, getOwnerLabel } from '@/constants/plans';
 import { PermissionLevel, FamilyMember, FleetMember, FleetRole } from '@/types';
 
 export default function FamilyManagementScreen() {
@@ -220,7 +221,7 @@ export default function FamilyManagementScreen() {
                         onPress={() => setFleetRole('admin')}
                       >
                         <ThemedText type="small" style={{ color: fleetRole === 'admin' ? theme.primary : theme.text }}>
-                          Operations Manager
+                          {getFleetRoleLabel('admin')}
                         </ThemedText>
                       </Pressable>
                     </>
@@ -299,7 +300,7 @@ export default function FamilyManagementScreen() {
             <ThemedText type="h4" style={styles.sectionTitle}>Pending Invites</ThemedText>
             {pendingInvites.map((invite) => {
               const roleOrPermission = isFleetMode 
-                ? ('role' in invite ? (invite.role === 'admin' ? 'Operations Manager' : 'Driver') : 'Driver')
+                ? ('role' in invite ? getFleetRoleLabel(invite.role || 'driver') : getFleetRoleLabel('driver'))
                 : ('permission' in invite ? (invite.permission === 'full_access' ? 'Full Access' : 'View Only') : 'Full Access');
               return (
                 <Card key={invite.id} elevation={1} style={styles.memberCard}>
@@ -335,9 +336,9 @@ export default function FamilyManagementScreen() {
                 <Feather name="user" size={20} color={theme.primary} />
               </View>
               <View style={styles.memberDetails}>
-                <ThemedText type="body">You ({isFleetMode ? 'Operations Manager' : 'Account Owner'})</ThemedText>
+                <ThemedText type="body">You ({isFleetMode ? getFleetRoleLabel('admin') : getOwnerLabel(user?.plan || 'free')})</ThemedText>
                 <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {isFleetMode ? 'Operations Manager' : 'Full Access'} - Primary Account
+                  {isFleetMode ? getFleetRoleLabel('admin') : 'Full Access'} - Primary Account
                 </ThemedText>
               </View>
             </View>
@@ -353,7 +354,7 @@ export default function FamilyManagementScreen() {
                   <View style={styles.memberDetails}>
                     <ThemedText type="body">{member.displayName || 'Member'}</ThemedText>
                     <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                      {member.email ? `${member.email} - ` : ''}{member.role === 'admin' ? 'Operations Manager' : 'Driver'}
+                      {member.email ? `${member.email} - ` : ''}{getFleetRoleLabel(member.role)}
                     </ThemedText>
                   </View>
                 </View>
