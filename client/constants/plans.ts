@@ -201,3 +201,33 @@ export function getOwnerLabel(planId: PlanId): string {
 export function isFleetPlan(planId: PlanId): boolean {
   return planId === 'fleet_starter' || planId === 'fleet_pro';
 }
+
+export interface PlanCapabilities {
+  vehicleLimit: number;
+  userLimit: number;
+  allowedVehicleTypes: VehicleType[];
+  supportsMultiUser: boolean;
+  isFleet: boolean;
+  accountType: AccountType;
+}
+
+export function getCapabilities(planId: PlanId): PlanCapabilities {
+  const plan = getPlan(planId);
+  return {
+    vehicleLimit: plan.vehicleLimit,
+    userLimit: plan.userLimit,
+    allowedVehicleTypes: plan.allowedVehicleTypes,
+    supportsMultiUser: plan.supportsMultiUser,
+    isFleet: isFleetPlan(planId),
+    accountType: plan.accountType,
+  };
+}
+
+export function needsDowngradeCleanup(fromPlan: PlanId, toPlan: PlanId): { clearFleet: boolean; reduceVehicles: boolean } {
+  const from = getPlan(fromPlan);
+  const to = getPlan(toPlan);
+  return {
+    clearFleet: from.accountType === 'fleet' && to.accountType !== 'fleet',
+    reduceVehicles: to.vehicleLimit < from.vehicleLimit,
+  };
+}
