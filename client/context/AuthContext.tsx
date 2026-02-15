@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           let initialUser: User;
           if (!userDoc.exists()) {
-            console.log('[AuthContext] Creating new user profile...');
+            console.log('[AuthContext] No profile found, creating...');
             initialUser = {
               id: firebaseUser.uid,
               email: firebaseUser.email || '',
@@ -116,7 +116,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               themeMode: 'light',
               createdAt: Date.now(),
             };
-            await setDoc(userDocRef, initialUser);
+            try {
+              await setDoc(userDocRef, initialUser);
+            } catch (writeError) {
+              console.error('[AuthContext] Failed to create user profile, signing out:', writeError);
+              await firebaseSignOut(auth);
+              setUser(null);
+              setIsLoading(false);
+              return;
+            }
           } else {
             initialUser = userDoc.data() as User;
           }
