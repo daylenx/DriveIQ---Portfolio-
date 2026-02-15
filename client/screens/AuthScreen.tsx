@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
@@ -11,26 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 
-try {
-  const WebBrowser = require('expo-web-browser');
-  WebBrowser.maybeCompleteAuthSession();
-} catch (e) {
-  console.log('WebBrowser.maybeCompleteAuthSession not available');
-}
-
-function useGoogleAuth() {
-  try {
-    const Google = require('expo-auth-session/providers/google');
-    const [request, response, promptAsync] = Google.useAuthRequest({
-      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    });
-    return { googleResponse: response, googlePromptAsync: promptAsync, googleAvailable: true };
-  } catch (e) {
-    console.log('Google Auth not available:', e);
-    return { googleResponse: null, googlePromptAsync: null, googleAvailable: false };
-  }
-}
+WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
@@ -46,7 +29,10 @@ export default function AuthScreen() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
 
-  const { googleResponse, googlePromptAsync, googleAvailable } = useGoogleAuth();
+  const [_googleRequest, googleResponse, googlePromptAsync] = Google.useAuthRequest({
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  });
 
   useEffect(() => {
     if (Platform.OS === 'ios') {
@@ -155,10 +141,6 @@ export default function AuthScreen() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!googleAvailable || !googlePromptAsync) {
-      Alert.alert('Unavailable', 'Google Sign-In is not available on this device.');
-      return;
-    }
     setIsGoogleLoading(true);
     try {
       await googlePromptAsync();
