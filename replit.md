@@ -32,7 +32,7 @@ DriveIQ is a cross-platform mobile application built with Expo React Native for 
 - **Purpose**: Primarily for static file serving; most application logic is client-side.
 
 ### Core Features
-- **Authentication**: Firebase Email/password, Apple Sign-In.
+- **Authentication**: Firebase Email/password, Apple Sign-In, Google Sign-In (via expo-auth-session).
 - **Vehicle Management**: Add/manage vehicles with details (year, make, model, VIN, odometer), specific maintenance schedules per vehicle type (car, pickup, semi-truck).
 - **Maintenance Tracking**: Preloaded maintenance library, smart dashboard with status (Due Soon, Overdue, Upcoming), service log creation with cost and receipt photo upload.
 - **Subscription Plans**: Tiered plans (Free, Personal Pro, Family, Fleet Starter, Fleet Pro) with soft gating and RevenueCat integration for in-app purchases.

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
@@ -11,7 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 
-const GOOGLE_SIGN_IN_ENABLED = false;
+WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
@@ -27,11 +29,37 @@ export default function AuthScreen() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
 
+  const [_googleRequest, googleResponse, googlePromptAsync] = Google.useAuthRequest({
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  });
+
   useEffect(() => {
     if (Platform.OS === 'ios') {
       AppleAuthentication.isAvailableAsync().then(setIsAppleAvailable);
     }
   }, []);
+
+  useEffect(() => {
+    if (googleResponse?.type === 'success') {
+      const idToken = googleResponse.authentication?.idToken;
+      if (idToken) {
+        setIsGoogleLoading(true);
+        signInWithGoogle(idToken)
+          .catch((error: any) => {
+            console.error('Google Sign-In Firebase error:', error);
+            Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
+          })
+          .finally(() => setIsGoogleLoading(false));
+      }
+    } else if (googleResponse?.type === 'error') {
+      console.error('Google auth error:', googleResponse.error);
+      Alert.alert('Error', 'Google Sign-In failed. Please try again.');
+      setIsGoogleLoading(false);
+    } else if (googleResponse?.type === 'dismiss') {
+      setIsGoogleLoading(false);
+    }
+  }, [googleResponse]);
 
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
@@ -103,7 +131,14 @@ export default function AuthScreen() {
   };
 
   const handleGoogleSignIn = async () => {
-    Alert.alert('Coming Soon', 'Google Sign-In is not yet available.');
+    setIsGoogleLoading(true);
+    try {
+      await googlePromptAsync();
+    } catch (error) {
+      console.error('Google prompt error:', error);
+      Alert.alert('Error', 'Could not start Google Sign-In. Please try again.');
+      setIsGoogleLoading(false);
+    }
   };
 
   const handleForgotPassword = async () => {
@@ -219,11 +254,10 @@ export default function AuthScreen() {
             <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
           </View>
 
-          {/* Google Sign-In temporarily disabled
           <Pressable
             onPress={handleGoogleSignIn}
             disabled={isGoogleLoading || isLoading || isAppleLoading}
-            style={[styles.googleButton, { backgroundColor: isDark ? '#FFFFFF' : '#FFFFFF', borderColor: theme.border }]}
+            style={[styles.googleButton, { backgroundColor: '#FFFFFF', borderColor: theme.border }]}
           >
             {isGoogleLoading ? (
               <ActivityIndicator size="small" color="#4285F4" />
@@ -239,7 +273,6 @@ export default function AuthScreen() {
               </>
             )}
           </Pressable>
-          */}
 
           {Platform.OS === 'ios' ? (
             <AppleAuthentication.AppleAuthenticationButton
