@@ -48,7 +48,11 @@ export default function AuthScreen() {
         signInWithGoogle(idToken)
           .catch((error: any) => {
             console.error('Google Sign-In Firebase error:', error);
-            Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
+            if (error?.code === 'auth/account-exists-with-different-credential') {
+              Alert.alert('Account Already Exists', error.message || 'An account with this email already exists using a different sign-in method.');
+            } else {
+              Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
+            }
           })
           .finally(() => setIsGoogleLoading(false));
       }
@@ -116,14 +120,18 @@ export default function AuthScreen() {
         return;
       }
       console.error('Apple Sign-In error:', error);
-      const errorMessage = error?.message || '';
-      if (errorMessage.includes('unknown reason') || errorMessage.includes('authorization attempt failed')) {
-        Alert.alert(
-          'Apple Sign-In Unavailable',
-          'Apple Sign-In requires a production app build. Please use email/password sign-in for now, or test on a published app.'
-        );
+      if (error?.code === 'auth/account-exists-with-different-credential') {
+        Alert.alert('Account Already Exists', error.message || 'An account with this email already exists using a different sign-in method.');
       } else {
-        Alert.alert('Error', 'Failed to sign in with Apple. Please try again.');
+        const errorMessage = error?.message || '';
+        if (errorMessage.includes('unknown reason') || errorMessage.includes('authorization attempt failed')) {
+          Alert.alert(
+            'Apple Sign-In Unavailable',
+            'Apple Sign-In requires a production app build. Please use email/password sign-in for now, or test on a published app.'
+          );
+        } else {
+          Alert.alert('Error', 'Failed to sign in with Apple. Please try again.');
+        }
       }
     } finally {
       setIsAppleLoading(false);

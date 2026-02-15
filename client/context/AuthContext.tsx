@@ -27,6 +27,8 @@ import {
   OAuthProvider,
   GoogleAuthProvider,
   signInWithCredential,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -195,14 +197,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signInWithApple() {
     const AppleAuthentication = await import('expo-apple-authentication');
     
-    const credential = await AppleAuthentication.signInAsync({
+    const appleCredential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
         AppleAuthentication.AppleAuthenticationScope.EMAIL,
       ],
     });
 
-    const { identityToken, fullName } = credential;
+    const { identityToken, fullName } = appleCredential;
     if (!identityToken) {
       throw new Error('No identity token received from Apple');
     }
@@ -212,50 +214,85 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       idToken: identityToken,
     });
 
-    const userCredential = await signInWithCredential(auth, oauthCredential);
-    const firebaseUser = userCredential.user;
+    try {
+      const userCredential = await signInWithCredential(auth, oauthCredential);
+      const firebaseUser = userCredential.user;
 
-    const userDocRef = doc(db, 'users', firebaseUser.uid);
-    const userDoc = await getDoc(userDocRef);
+      const userDocRef = doc(db, 'users', firebaseUser.uid);
+      const userDoc = await getDoc(userDocRef);
 
-    if (!userDoc.exists()) {
-      const displayName = fullName?.givenName 
-        ? `${fullName.givenName}${fullName.familyName ? ' ' + fullName.familyName : ''}`
-        : firebaseUser.email?.split('@')[0] || 'User';
+      if (!userDoc.exists()) {
+        const displayName = fullName?.givenName 
+          ? `${fullName.givenName}${fullName.familyName ? ' ' + fullName.familyName : ''}`
+          : firebaseUser.email?.split('@')[0] || 'User';
 
-      const newUser: User = {
-        id: firebaseUser.uid,
-        email: firebaseUser.email || '',
-        displayName,
-        showTips: true,
-        themeMode: 'light',
-        createdAt: Date.now(),
-      };
-      await setDoc(userDocRef, newUser);
-      setUser(newUser);
+        const newUser: User = {
+          id: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName,
+          showTips: true,
+          themeMode: 'light',
+          createdAt: Date.now(),
+        };
+        await setDoc(userDocRef, newUser);
+        setUser(newUser);
+      }
+    } catch (error: any) {
+      if (error?.code === 'auth/account-exists-with-different-credential') {
+        const email = error?.customData?.email;
+        if (email) {
+          const methods = await fetchSignInMethodsForEmail(auth, email);
+          const methodLabel = methods.includes('password')
+            ? 'email and password'
+            : methods.includes('google.com')
+            ? 'Google Sign-In'
+            : methods[0] || 'another method';
+          throw { code: error.code, message: `An account with this email already exists. Please sign in with ${methodLabel} first.` };
+        }
+        throw { code: error.code, message: 'An account with this email already exists using a different sign-in method.' };
+      }
+      throw error;
     }
   }
 
   async function signInWithGoogle(idToken: string) {
     const credential = GoogleAuthProvider.credential(idToken);
-    const userCredential = await signInWithCredential(auth, credential);
-    const firebaseUser = userCredential.user;
 
-    const userDocRef = doc(db, 'users', firebaseUser.uid);
-    const userDoc = await getDoc(userDocRef);
+    try {
+      const userCredential = await signInWithCredential(auth, credential);
+      const firebaseUser = userCredential.user;
 
-    if (!userDoc.exists()) {
-      const displayName = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
-      const newUser: User = {
-        id: firebaseUser.uid,
-        email: firebaseUser.email || '',
-        displayName,
-        showTips: true,
-        themeMode: 'light',
-        createdAt: Date.now(),
-      };
-      await setDoc(userDocRef, newUser);
-      setUser(newUser);
+      const userDocRef = doc(db, 'users', firebaseUser.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (!userDoc.exists()) {
+        const displayName = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
+        const newUser: User = {
+          id: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName,
+          showTips: true,
+          themeMode: 'light',
+          createdAt: Date.now(),
+        };
+        await setDoc(userDocRef, newUser);
+        setUser(newUser);
+      }
+    } catch (error: any) {
+      if (error?.code === 'auth/account-exists-with-different-credential') {
+        const email = error?.customData?.email;
+        if (email) {
+          const methods = await fetchSignInMethodsForEmail(auth, email);
+          const methodLabel = methods.includes('password')
+            ? 'email and password'
+            : methods.includes('apple.com')
+            ? 'Apple Sign-In'
+            : methods[0] || 'another method';
+          throw { code: error.code, message: `An account with this email already exists. Please sign in with ${methodLabel}, then link Google in your account settings.` };
+        }
+        throw { code: error.code, message: 'An account with this email already exists using a different sign-in method.' };
+      }
+      throw error;
     }
   }
 
