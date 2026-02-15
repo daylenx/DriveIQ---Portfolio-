@@ -19,6 +19,7 @@ interface IntentOption {
   description: string;
   icon: keyof typeof Feather.glyphMap;
   planHint: string;
+  isPaid: boolean;
 }
 
 const options: IntentOption[] = [
@@ -30,6 +31,7 @@ const options: IntentOption[] = [
     description: 'Track maintenance for a single car or truck',
     icon: 'navigation',
     planHint: 'Free',
+    isPaid: false,
   },
   {
     id: 'multi',
@@ -39,6 +41,7 @@ const options: IntentOption[] = [
     description: 'Manage several vehicles on my own',
     icon: 'layers',
     planHint: 'Personal Pro',
+    isPaid: true,
   },
   {
     id: 'family',
@@ -48,6 +51,7 @@ const options: IntentOption[] = [
     description: 'Share vehicle tracking with family members',
     icon: 'users',
     planHint: 'Family Plan',
+    isPaid: true,
   },
   {
     id: 'fleet',
@@ -57,6 +61,7 @@ const options: IntentOption[] = [
     description: 'Manage a team of drivers and company vehicles',
     icon: 'briefcase',
     planHint: 'Fleet Starter',
+    isPaid: true,
   },
   {
     id: 'fleet_large',
@@ -66,6 +71,7 @@ const options: IntentOption[] = [
     description: 'Enterprise-level fleet with advanced reporting',
     icon: 'truck',
     planHint: 'Fleet Pro',
+    isPaid: true,
   },
 ];
 
@@ -129,7 +135,16 @@ export default function UsageIntentScreen() {
                     <Feather name={option.icon} size={22} color={theme.primary} />
                   </View>
                   <View style={styles.optionText}>
-                    <ThemedText type="h4">{option.title}</ThemedText>
+                    <View style={styles.optionTitleRow}>
+                      <ThemedText type="h4">{option.title}</ThemedText>
+                      {option.isPaid ? (
+                        <View style={[styles.paidBadge, { backgroundColor: theme.accent + '20' }]}>
+                          <ThemedText type="small" style={{ color: theme.accent, fontSize: 10, fontWeight: '700' }}>
+                            PAID
+                          </ThemedText>
+                        </View>
+                      ) : null}
+                    </View>
                     <ThemedText type="small" style={{ color: theme.textSecondary }}>
                       {option.description}
                     </ThemedText>
@@ -151,7 +166,9 @@ export default function UsageIntentScreen() {
           <View style={[styles.planHint, { backgroundColor: theme.primary + '10' }]}>
             <Feather name="info" size={14} color={theme.primary} />
             <ThemedText type="small" style={{ color: theme.primary, flex: 1 }}>
-              We'll start you on the {selectedOption.planHint} plan. You can change plans anytime in Settings.
+              {selectedOption.isPaid
+                ? `This option uses the ${selectedOption.planHint} plan, which requires a subscription. You'll be asked to subscribe after setup.`
+                : `We'll start you on the ${selectedOption.planHint} plan. You can upgrade anytime in Settings.`}
             </ThemedText>
           </View>
         ) : null}
@@ -230,6 +247,16 @@ const styles = StyleSheet.create({
   optionText: {
     flex: 1,
     gap: 2,
+  },
+  optionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  paidBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
   },
   radioOuter: {
     width: 24,
