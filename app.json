@@ -5,7 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "driveiq",
+    "scheme": [
+      "driveiq",
+      "com.googleusercontent.apps.932909380820-5ftf3frro6viia8f7mttpfn66p29jvm8"
+    ],
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -56,6 +59,7 @@
         }
       ],
       "expo-web-browser",
+      "expo-auth-session",
       [
         "expo-location",
         {

@@ -32,6 +32,10 @@ export default function AuthScreen() {
   const [_googleRequest, googleResponse, googlePromptAsync] = Google.useAuthRequest({
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    redirectUri: Platform.select({
+      ios: 'com.googleusercontent.apps.932909380820-5ftf3frro6viia8f7mttpfn66p29jvm8:/oauthredirect',
+      default: undefined,
+    }),
   });
 
   useEffect(() => {
