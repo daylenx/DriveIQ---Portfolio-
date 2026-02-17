@@ -71,7 +71,8 @@
           "photosPermission": "Allow DriveIQ to access your photos to attach receipts.",
           "cameraPermission": "Allow DriveIQ to take photos of receipts."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "reactCompiler": false
