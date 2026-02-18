@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
@@ -13,12 +11,10 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 
-WebBrowser.maybeCompleteAuthSession();
-
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
-  const { signIn, signUp, signInWithApple, signInWithGoogle, resetPassword } = useAuth();
+  const { signIn, signUp, signInWithApple, resetPassword } = useAuth();
   
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -26,50 +22,13 @@ export default function AuthScreen() {
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
-
-  const [_googleRequest, googleResponse, googlePromptAsync] = Google.useAuthRequest({
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: Platform.select({
-      ios: 'com.googleusercontent.apps.932909380820-5ftf3frro6viia8f7mttpfn66p29jvm8:/oauthredirect',
-      default: undefined,
-    }),
-  });
 
   useEffect(() => {
     if (Platform.OS === 'ios') {
       AppleAuthentication.isAvailableAsync().then(setIsAppleAvailable);
     }
   }, []);
-
-  useEffect(() => {
-    if (!googleResponse) return;
-    
-    if (googleResponse?.type === 'success') {
-      const idToken = googleResponse.authentication?.idToken;
-      if (idToken) {
-        setIsGoogleLoading(true);
-        signInWithGoogle(idToken)
-          .catch((error: any) => {
-            console.error('Google Sign-In Firebase error:', error);
-            if (error?.code === 'auth/account-exists-with-different-credential') {
-              Alert.alert('Account Already Exists', error.message || 'An account with this email already exists using a different sign-in method.');
-            } else {
-              Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
-            }
-          })
-          .finally(() => setIsGoogleLoading(false));
-      }
-    } else if (googleResponse?.type === 'error') {
-      console.error('Google auth error:', googleResponse.error);
-      Alert.alert('Error', 'Google Sign-In failed. Please try again.');
-      setIsGoogleLoading(false);
-    } else if (googleResponse?.type === 'dismiss') {
-      setIsGoogleLoading(false);
-    }
-  }, [googleResponse]);
 
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
@@ -141,17 +100,6 @@ export default function AuthScreen() {
       }
     } finally {
       setIsAppleLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
-    try {
-      await googlePromptAsync();
-    } catch (error) {
-      console.error('Google prompt error:', error);
-      Alert.alert('Error', 'Could not start Google Sign-In. Please try again.');
-      setIsGoogleLoading(false);
     }
   };
 
@@ -268,26 +216,6 @@ export default function AuthScreen() {
             <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
           </View>
 
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={isGoogleLoading || isLoading || isAppleLoading}
-            style={[styles.googleButton, { backgroundColor: '#FFFFFF', borderColor: theme.border }]}
-          >
-            {isGoogleLoading ? (
-              <ActivityIndicator size="small" color="#4285F4" />
-            ) : (
-              <>
-                <Image
-                  source={{ uri: 'https://developers.google.com/identity/images/g-logo.png' }}
-                  style={styles.googleIcon}
-                />
-                <ThemedText type="body" style={{ color: '#1F1F1F', fontWeight: '500' }}>
-                  Sign in with Google
-                </ThemedText>
-              </>
-            )}
-          </Pressable>
-
           {Platform.OS === 'ios' ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -377,19 +305,6 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    gap: Spacing.md,
-  },
-  googleIcon: {
-    width: 20,
-    height: 20,
   },
   appleButton: {
     width: '100%',
