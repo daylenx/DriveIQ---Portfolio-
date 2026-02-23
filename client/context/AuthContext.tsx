@@ -51,7 +51,7 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   checkEmailVerified: () => Promise<boolean>;
-  updateUserSettings: (settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders'>>) => Promise<void>;
+  updateUserSettings: (settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders' | 'odometerReminderDays'>>) => Promise<void>;
   setAccountType: (accountType: AccountType, defaultPlan?: PlanId) => Promise<void>;
   updatePlan: (planId: PlanId) => Promise<void>;
   resetToFree: () => Promise<void>;
@@ -393,7 +393,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Updates user preferences (showTips, themeMode, displayName).
    * Uses Firestore merge to update only specified fields.
    */
-  async function updateUserSettings(settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders'>>) {
+  async function updateUserSettings(settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders' | 'odometerReminderDays'>>) {
     if (!user) return;
     if (!auth.currentUser) return;
     

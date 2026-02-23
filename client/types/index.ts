@@ -78,6 +78,7 @@ export interface User {
   role?: UserRole;
   primaryUserId?: string;
   disableOdometerReminders?: boolean;
+  odometerReminderDays?: number;
   fleetId?: string;
   fleetRole?: FleetRole;
 }

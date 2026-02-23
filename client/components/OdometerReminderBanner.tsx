@@ -13,8 +13,8 @@ interface OdometerReminderBannerProps {
   onUpdate: () => void;
 }
 
-const REMINDER_DAYS_THRESHOLD = 14;
-const MIN_DAYS_BETWEEN_REMINDERS = 7;
+const DEFAULT_REMINDER_DAYS = 14;
+const MIN_DAYS_BETWEEN_REMINDERS = 3;
 const SNOOZE_KEY_PREFIX = 'odometer_snooze_';
 
 function getStorageKey(userId: string, vehicleId: string, suffix: string): string {
@@ -31,7 +31,7 @@ export function OdometerReminderBanner({ vehicle, onUpdate }: OdometerReminderBa
   useEffect(() => {
     hasMarkedShown.current = false;
     checkShouldShowReminder();
-  }, [vehicle.id, vehicle.lastOdometerUpdate, user?.disableOdometerReminders, user?.id]);
+  }, [vehicle.id, vehicle.lastOdometerUpdate, user?.disableOdometerReminders, user?.odometerReminderDays, user?.id]);
 
   useEffect(() => {
     if (showBanner && !hasMarkedShown.current && user?.id) {
@@ -47,10 +47,11 @@ export function OdometerReminderBanner({ vehicle, onUpdate }: OdometerReminderBa
       return;
     }
 
+    const threshold = user.odometerReminderDays ?? DEFAULT_REMINDER_DAYS;
     const lastUpdate = vehicle.lastOdometerUpdate || vehicle.createdAt;
     const daysSinceUpdate = Math.floor((Date.now() - lastUpdate) / (1000 * 60 * 60 * 24));
 
-    if (daysSinceUpdate < REMINDER_DAYS_THRESHOLD) {
+    if (daysSinceUpdate < threshold) {
       setShowBanner(false);
       return;
     }

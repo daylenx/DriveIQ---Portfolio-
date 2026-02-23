@@ -422,7 +422,7 @@ export default function SettingsScreen() {
               <View style={styles.settingContent}>
                 <ThemedText type="body">Odometer Reminders</ThemedText>
                 <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  Remind to update odometer after 14 days
+                  {user?.disableOdometerReminders ? 'Off' : `Every ${user?.odometerReminderDays ?? 14} days`}
                 </ThemedText>
               </View>
               <Switch
@@ -432,6 +432,53 @@ export default function SettingsScreen() {
                 thumbColor="#FFFFFF"
               />
             </View>
+            {!user?.disableOdometerReminders ? (
+              <View
+                style={[
+                  styles.settingItem,
+                  { backgroundColor: theme.backgroundDefault, borderTopWidth: 1, borderTopColor: theme.border },
+                ]}
+              >
+                <Feather name="clock" size={20} color={theme.primary} />
+                <View style={styles.settingContent}>
+                  <ThemedText type="body">Reminder Frequency</ThemedText>
+                </View>
+              </View>
+            ) : null}
+            {!user?.disableOdometerReminders ? (
+              <View
+                style={[
+                  styles.reminderFrequencyRow,
+                  { backgroundColor: theme.backgroundDefault, borderTopWidth: 1, borderTopColor: theme.border },
+                ]}
+              >
+                {[3, 7, 14, 21].map((days) => {
+                  const isSelected = (user?.odometerReminderDays ?? 14) === days;
+                  return (
+                    <Pressable
+                      key={days}
+                      onPress={() => updateUserSettings({ odometerReminderDays: days })}
+                      style={[
+                        styles.frequencyChip,
+                        {
+                          backgroundColor: isSelected ? theme.primary : theme.backgroundSecondary,
+                        },
+                      ]}
+                    >
+                      <ThemedText
+                        type="small"
+                        style={{
+                          color: isSelected ? '#FFFFFF' : theme.text,
+                          fontWeight: isSelected ? '600' : '400',
+                        }}
+                      >
+                        {days} days
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
             <Pressable
               onPress={handleSyncToCalendar}
               disabled={isSyncingCalendar}
@@ -699,6 +746,19 @@ const styles = StyleSheet.create({
     flex: 1,
     height: Spacing.buttonHeight,
     borderRadius: BorderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderFrequencyRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
+  frequencyChip: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
