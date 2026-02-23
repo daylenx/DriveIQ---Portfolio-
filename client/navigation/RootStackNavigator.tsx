@@ -2,6 +2,7 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import AuthScreen from "@/screens/AuthScreen";
+import VerifyEmailScreen from "@/screens/VerifyEmailScreen";
 import AddVehicleModal from "@/screens/AddVehicleModal";
 import LogMaintenanceModal from "@/screens/LogMaintenanceModal";
 import UpdateOdometerModal from "@/screens/UpdateOdometerModal";
@@ -19,6 +20,7 @@ import { MaintenanceTask } from "@/types";
 export type RootStackParamList = {
   Main: undefined;
   Auth: undefined;
+  VerifyEmail: undefined;
   UsageIntent: undefined;
   Pricing: undefined;
   FamilyManagement: undefined;
@@ -33,7 +35,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootStackNavigator() {
   const screenOptions = useScreenOptions();
-  const { user, isLoading, needsOnboarding } = useAuth();
+  const { user, isLoading, needsOnboarding, emailVerified, pendingVerification } = useAuth();
   const { theme } = useTheme();
 
   if (isLoading) {
@@ -44,10 +46,18 @@ export default function RootStackNavigator() {
     );
   }
 
+  const showVerifyScreen = user && pendingVerification && !emailVerified;
+
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       {user ? (
-        needsOnboarding ? (
+        showVerifyScreen ? (
+          <Stack.Screen
+            name="VerifyEmail"
+            component={VerifyEmailScreen}
+            options={{ headerShown: false }}
+          />
+        ) : needsOnboarding ? (
           <Stack.Screen
             name="UsageIntent"
             component={UsageIntentScreen}

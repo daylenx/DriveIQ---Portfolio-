@@ -11,8 +11,7 @@
  * - Document ID: Firebase Auth UID
  * - Contains: displayName, email, preferences (showTips, themeMode)
  * 
- * // TODO: Future feature - Add social auth providers (Google, Apple Sign-In)
- * // TODO: Future feature - Add email verification flow
+ * Supports Apple Sign-In, email verification, and password reset.
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -24,11 +23,13 @@ import {
   deleteUser as firebaseDeleteUser,
   updateProfile,
   sendPasswordResetEmail,
+  sendEmailVerification,
   OAuthProvider,
   GoogleAuthProvider,
   signInWithCredential,
   fetchSignInMethodsForEmail,
   linkWithCredential,
+  reload,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -39,6 +40,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   needsOnboarding: boolean;
+  emailVerified: boolean;
+  pendingVerification: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signInWithApple: () => Promise<void>;
@@ -46,6 +49,8 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  checkEmailVerified: () => Promise<boolean>;
   updateUserSettings: (settings: Partial<Pick<User, 'showTips' | 'themeMode' | 'displayName' | 'disableOdometerReminders'>>) => Promise<void>;
   setAccountType: (accountType: AccountType, defaultPlan?: PlanId) => Promise<void>;
   updatePlan: (planId: PlanId) => Promise<void>;
@@ -65,6 +70,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState(false);
   const skipSnapshotUntilRef = React.useRef<number>(0);
 
   const needsOnboarding = user !== null && !user.accountType;
@@ -100,6 +107,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       if (firebaseUser) {
+        const isAppleOrOAuth = firebaseUser.providerData.some(
+          (p) => p.providerId === 'apple.com' || p.providerId === 'google.com'
+        );
+        setEmailVerified(isAppleOrOAuth || firebaseUser.emailVerified);
+        
         try {
           console.log('[AuthContext] Loading user profile from Firestore...');
           const userDocRef = doc(db, 'users', firebaseUser.uid);
@@ -185,6 +197,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signUp(email: string, password: string, displayName: string) {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(credential.user, { displayName });
+    
+    await sendEmailVerification(credential.user);
+    setPendingVerification(true);
+    setEmailVerified(false);
     
     const newUser: User = {
       id: credential.user.uid,
@@ -308,13 +324,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await sendPasswordResetEmail(auth, email);
   }
 
-  /**
-   * Signs out the current user.
-   * Clears local user state immediately.
-   */
+  async function resendVerificationEmail() {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser) {
+      throw new Error('No user is currently signed in');
+    }
+    await sendEmailVerification(firebaseUser);
+  }
+
+  async function checkEmailVerified(): Promise<boolean> {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser) return false;
+    
+    await reload(firebaseUser);
+    const verified = firebaseUser.emailVerified;
+    setEmailVerified(verified);
+    if (verified) {
+      setPendingVerification(false);
+    }
+    return verified;
+  }
+
   async function signOut() {
     await firebaseSignOut(auth);
     setUser(null);
+    setEmailVerified(false);
+    setPendingVerification(false);
   }
 
   /**
@@ -538,6 +573,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isLoading,
         needsOnboarding,
+        emailVerified,
+        pendingVerification,
         signIn,
         signUp,
         signInWithApple,
@@ -545,6 +582,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         deleteAccount,
         resetPassword,
+        resendVerificationEmail,
+        checkEmailVerified,
         updateUserSettings,
         setAccountType,
         updatePlan,

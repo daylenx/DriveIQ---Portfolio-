@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, FlatList, Pressable } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, FlatList, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -27,7 +27,27 @@ export default function DashboardScreen() {
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const { vehicles, dashboardTasks, activeVehicle, tipOfTheDay, maintenanceTasks, serviceLogs } = useData();
-  const { user } = useAuth();
+  const { user, emailVerified, resendVerificationEmail } = useAuth();
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [verificationDismissed, setVerificationDismissed] = useState(false);
+
+  const showVerificationBanner = user && !emailVerified && !verificationDismissed;
+
+  const handleResendVerification = async () => {
+    setIsResendingVerification(true);
+    try {
+      await resendVerificationEmail();
+      Alert.alert('Email Sent', 'A verification email has been sent. Please check your inbox.');
+    } catch (error: any) {
+      if (error?.code === 'auth/too-many-requests') {
+        Alert.alert('Too Many Requests', 'Please wait a few minutes before requesting another email.');
+      } else {
+        Alert.alert('Error', 'Failed to send verification email. Please try again.');
+      }
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
 
   const hasAutoOpened = useRef(false);
 
@@ -130,8 +150,47 @@ export default function DashboardScreen() {
     );
   };
 
+  const renderVerificationBanner = () => {
+    if (!showVerificationBanner) return null;
+    return (
+      <View style={[styles.verifyBanner, { backgroundColor: theme.warning + '18', borderColor: theme.warning + '40' }]}>
+        <View style={styles.verifyBannerContent}>
+          <Feather name="alert-circle" size={18} color={theme.warning} />
+          <View style={styles.verifyBannerText}>
+            <ThemedText type="body" style={{ fontWeight: '600', fontSize: 14 }}>
+              Email not verified
+            </ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              Please verify your email to secure your account.
+            </ThemedText>
+          </View>
+          <Pressable onPress={() => setVerificationDismissed(true)} hitSlop={8}>
+            <Feather name="x" size={18} color={theme.textSecondary} />
+          </Pressable>
+        </View>
+        <Pressable
+          onPress={handleResendVerification}
+          disabled={isResendingVerification}
+          style={({ pressed }) => [
+            styles.verifyResendButton,
+            { backgroundColor: theme.warning, opacity: isResendingVerification ? 0.6 : pressed ? 0.8 : 1 },
+          ]}
+        >
+          {isResendingVerification ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <ThemedText type="small" style={{ color: '#FFFFFF', fontWeight: '600' }}>
+              Resend Verification Email
+            </ThemedText>
+          )}
+        </Pressable>
+      </View>
+    );
+  };
+
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
+      {renderVerificationBanner()}
       <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundDefault }]}>
         <Feather name="check-circle" size={48} color={isDark ? Colors.dark.success : Colors.light.success} />
       </View>
@@ -180,6 +239,8 @@ export default function DashboardScreen() {
         keyExtractor={() => 'content'}
         renderItem={() => (
           <View>
+            {renderVerificationBanner()}
+
             {showTips && tipOfTheDay ? (
               <Card style={{ ...styles.tipCard, borderLeftColor: theme.primary, borderLeftWidth: 4 }}>
                 <View style={styles.tipHeader}>
@@ -358,5 +419,29 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xl,
     borderRadius: BorderRadius.full,
+  },
+  verifyBanner: {
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
+    gap: Spacing.md,
+  },
+  verifyBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+  },
+  verifyBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  verifyResendButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.full,
+    alignSelf: 'flex-start',
   },
 });
