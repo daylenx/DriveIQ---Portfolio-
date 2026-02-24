@@ -16,6 +16,7 @@ import { ServiceLog } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/storage';
 import { LogsStackParamList } from '@/navigation/LogsStackNavigator';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type StackNavProp = NativeStackNavigationProp<LogsStackParamList>;
 type RootNavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -28,6 +29,7 @@ export default function LogsScreen() {
   const stackNav = useNavigation<StackNavProp>();
   const rootNav = useNavigation<RootNavProp>();
   const { serviceLogs, vehicles } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const sortedLogs = [...serviceLogs].sort((a, b) => b.date - a.date);
 
@@ -42,56 +44,60 @@ export default function LogsScreen() {
     return vehicle?.odometerUnit === 'km' ? 'km' : 'mi';
   };
 
-  const renderLog = ({ item }: { item: ServiceLog }) => (
-    <Card
-      style={styles.logCard}
-      onPress={() => stackNav.navigate('LogDetail', { logId: item.id })}
-    >
-      <View style={styles.logHeader}>
-        <View style={[styles.logIcon, { backgroundColor: theme.backgroundSecondary }]}>
-          <Feather name="tool" size={20} color={theme.primary} />
-        </View>
-        <View style={styles.logInfo}>
-          <ThemedText type="body" style={{ fontWeight: '600' }}>{item.taskName}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {getVehicleName(item.vehicleId)}
-          </ThemedText>
-        </View>
-        {item.receiptUri ? (
-          <Feather name="image" size={18} color={theme.textSecondary} />
-        ) : null}
-      </View>
-      
-      <View style={styles.logDetails}>
-        <View style={styles.logDetail}>
-          <Feather name="calendar" size={14} color={theme.textSecondary} />
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {formatDate(item.date)}
-          </ThemedText>
-        </View>
-        <View style={styles.logDetail}>
-          <Feather name="activity" size={14} color={theme.textSecondary} />
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.odometer.toLocaleString()} {getVehicleUnit(item.vehicleId)}
-          </ThemedText>
-        </View>
-        {item.cost ? (
-          <View style={styles.logDetail}>
-            <Feather name="dollar-sign" size={14} color={theme.textSecondary} />
+  const renderLog = ({ item }: { item: ServiceLog }) => {
+    const card = (
+      <Card
+        style={styles.logCard}
+        onPress={() => stackNav.navigate('LogDetail', { logId: item.id })}
+      >
+        <View style={styles.logHeader}>
+          <View style={[styles.logIcon, { backgroundColor: theme.backgroundSecondary }]}>
+            <Feather name="tool" size={20} color={theme.primary} />
+          </View>
+          <View style={styles.logInfo}>
+            <ThemedText type="body" style={{ fontWeight: '600' }}>{item.taskName}</ThemedText>
             <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {formatCurrency(item.cost)}
+              {getVehicleName(item.vehicleId)}
             </ThemedText>
           </View>
+          {item.receiptUri ? (
+            <Feather name="image" size={18} color={theme.textSecondary} />
+          ) : null}
+        </View>
+        
+        <View style={styles.logDetails}>
+          <View style={styles.logDetail}>
+            <Feather name="calendar" size={14} color={theme.textSecondary} />
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {formatDate(item.date)}
+            </ThemedText>
+          </View>
+          <View style={styles.logDetail}>
+            <Feather name="activity" size={14} color={theme.textSecondary} />
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {item.odometer.toLocaleString()} {getVehicleUnit(item.vehicleId)}
+            </ThemedText>
+          </View>
+          {item.cost ? (
+            <View style={styles.logDetail}>
+              <Feather name="dollar-sign" size={14} color={theme.textSecondary} />
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                {formatCurrency(item.cost)}
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
+        
+        {item.notes ? (
+          <ThemedText type="small" style={[styles.notes, { color: theme.textSecondary }]} numberOfLines={2}>
+            {item.notes}
+          </ThemedText>
         ) : null}
-      </View>
-      
-      {item.notes ? (
-        <ThemedText type="small" style={[styles.notes, { color: theme.textSecondary }]} numberOfLines={2}>
-          {item.notes}
-        </ThemedText>
-      ) : null}
-    </Card>
-  );
+      </Card>
+    );
+
+    return isWide ? <View style={{ flex: 1 }}>{card}</View> : card;
+  };
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
@@ -110,17 +116,21 @@ export default function LogsScreen() {
   return (
     <ThemedView style={styles.container}>
       <FlatList
+        key={isWide ? 'wide' : 'narrow'}
         style={styles.list}
         contentContainerStyle={{
           paddingTop: headerHeight + Spacing.xl,
           paddingBottom: tabBarHeight + Spacing['5xl'],
           paddingHorizontal: Spacing.lg,
           flexGrow: 1,
+          ...(isWide ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' } : {}),
         }}
         scrollIndicatorInsets={{ bottom: insets.bottom }}
         data={sortedLogs}
         keyExtractor={(item) => item.id}
         renderItem={renderLog}
+        numColumns={isWide ? 2 : 1}
+        {...(isWide ? { columnWrapperStyle: { gap: Spacing.md } } : {})}
         ItemSeparatorComponent={() => <View style={{ height: Spacing.md }} />}
         ListEmptyComponent={renderEmpty}
       />

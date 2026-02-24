@@ -17,6 +17,7 @@ import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 import { DashboardTask } from '@/types';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { formatMiles } from '@/lib/storage';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -25,6 +26,7 @@ export default function DashboardScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const { isWide, contentMaxWidth } = useResponsive();
   const navigation = useNavigation<NavigationProp>();
   const { vehicles, dashboardTasks, activeVehicle, tipOfTheDay, maintenanceTasks, serviceLogs } = useData();
   const { user, emailVerified, resendVerificationEmail } = useAuth();
@@ -238,7 +240,7 @@ export default function DashboardScreen() {
         data={hasContent ? [1] : []}
         keyExtractor={() => 'content'}
         renderItem={() => (
-          <View>
+          <View style={isWide ? { maxWidth: contentMaxWidth, alignSelf: 'center', width: '100%' } : undefined}>
             {renderVerificationBanner()}
 
             {showTips && tipOfTheDay ? (
@@ -263,36 +265,40 @@ export default function DashboardScreen() {
                 <ThemedText type="h4" style={styles.vehiclesSectionTitle}>
                   Your Vehicles ({vehicles.length})
                 </ThemedText>
-                {vehicles.map((v) => {
-                  const unit = v.odometerUnit === 'km' ? 'km' : 'mi';
-                  return (
-                    <Card key={v.id} style={styles.vehicleCard}>
-                      <View style={styles.vehicleInfo}>
-                        <View style={[styles.vehicleIcon, { backgroundColor: theme.primary }]}>
-                          <Feather
-                            name={v.vehicleType === 'semi' || v.vehicleType === 'pickup' ? 'truck' : 'navigation'}
-                            size={20}
-                            color="#FFFFFF"
-                          />
-                        </View>
-                        <View style={styles.vehicleText}>
-                          <ThemedText type="body" style={{ fontWeight: '600' }}>
-                            {v.nickname || `${v.year} ${v.make} ${v.model}`}
-                          </ThemedText>
-                          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                            {formatMiles(v.currentOdometer)} {unit}
-                          </ThemedText>
-                        </View>
-                        <Pressable
-                          onPress={() => navigation.navigate('UpdateOdometer', { vehicleId: v.id })}
-                          style={[styles.odometerButton, { backgroundColor: theme.backgroundDefault }]}
-                        >
-                          <Feather name="edit-2" size={16} color={theme.primary} />
-                        </Pressable>
+                <View style={isWide ? styles.vehiclesGrid : undefined}>
+                  {vehicles.map((v) => {
+                    const unit = v.odometerUnit === 'km' ? 'km' : 'mi';
+                    return (
+                      <View key={v.id} style={isWide ? styles.vehicleGridItem : undefined}>
+                        <Card style={styles.vehicleCard}>
+                          <View style={styles.vehicleInfo}>
+                            <View style={[styles.vehicleIcon, { backgroundColor: theme.primary }]}>
+                              <Feather
+                                name={v.vehicleType === 'semi' || v.vehicleType === 'pickup' ? 'truck' : 'navigation'}
+                                size={20}
+                                color="#FFFFFF"
+                              />
+                            </View>
+                            <View style={styles.vehicleText}>
+                              <ThemedText type="body" style={{ fontWeight: '600' }}>
+                                {v.nickname || `${v.year} ${v.make} ${v.model}`}
+                              </ThemedText>
+                              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                                {formatMiles(v.currentOdometer)} {unit}
+                              </ThemedText>
+                            </View>
+                            <Pressable
+                              onPress={() => navigation.navigate('UpdateOdometer', { vehicleId: v.id })}
+                              style={[styles.odometerButton, { backgroundColor: theme.backgroundDefault }]}
+                            >
+                              <Feather name="edit-2" size={16} color={theme.primary} />
+                            </Pressable>
+                          </View>
+                        </Card>
                       </View>
-                    </Card>
-                  );
-                })}
+                    );
+                  })}
+                </View>
               </View>
             ) : null}
             {renderSection('Overdue', overdueTasks, colors.danger)}
@@ -333,6 +339,14 @@ const styles = StyleSheet.create({
   },
   vehiclesSectionTitle: {
     marginBottom: Spacing.sm,
+  },
+  vehiclesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  vehicleGridItem: {
+    width: '48%' as any,
   },
   vehicleCard: {
     marginBottom: Spacing.sm,

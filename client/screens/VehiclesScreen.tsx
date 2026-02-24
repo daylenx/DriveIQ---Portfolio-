@@ -17,6 +17,7 @@ import { Vehicle, PlanId } from '@/types';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { VehiclesStackParamList } from '@/navigation/VehiclesStackNavigator';
 import { DEV_PREVIEW_PAYWALL, PAYWALLS_ENABLED } from '@/constants/featureFlags';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type RootNavProp = NativeStackNavigationProp<RootStackParamList>;
 type StackNavProp = NativeStackNavigationProp<VehiclesStackParamList>;
@@ -29,6 +30,7 @@ export default function VehiclesScreen() {
   const rootNav = useNavigation<RootNavProp>();
   const stackNav = useNavigation<StackNavProp>();
   const { vehicles, activeVehicle, setActiveVehicle, dashboardTasks, canAddVehicle } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState('');
@@ -63,7 +65,7 @@ export default function VehiclesScreen() {
     const status = getVehicleStatus(item.id);
     const isActive = activeVehicle?.id === item.id;
     
-    return (
+    const card = (
       <Card
         style={[styles.vehicleCard, isActive && { borderWidth: 2, borderColor: theme.primary }]}
         onPress={() => stackNav.navigate('VehicleDetail', { vehicleId: item.id })}
@@ -127,6 +129,8 @@ export default function VehiclesScreen() {
         </View>
       </Card>
     );
+
+    return isWide ? <View style={{ flex: 1 }}>{card}</View> : card;
   };
 
   const renderEmpty = () => (
@@ -153,17 +157,21 @@ export default function VehiclesScreen() {
   return (
     <ThemedView style={styles.container}>
       <FlatList
+        key={isWide ? 'wide' : 'narrow'}
         style={styles.list}
         contentContainerStyle={{
           paddingTop: headerHeight + Spacing.xl,
           paddingBottom: tabBarHeight + Spacing['5xl'],
           paddingHorizontal: Spacing.lg,
           flexGrow: 1,
+          ...(isWide ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' } : {}),
         }}
         scrollIndicatorInsets={{ bottom: insets.bottom }}
         data={vehicles}
         keyExtractor={(item) => item.id}
         renderItem={renderVehicle}
+        numColumns={isWide ? 2 : 1}
+        {...(isWide ? { columnWrapperStyle: { gap: Spacing.md } } : {})}
         ItemSeparatorComponent={() => <View style={{ height: Spacing.md }} />}
         ListEmptyComponent={renderEmpty}
       />

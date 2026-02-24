@@ -15,6 +15,7 @@ import { Spacing, BorderRadius, Colors, ThemeMode } from '@/constants/theme';
 import { PLANS, planSupportsMultiUser, getFleetRoleLabel, getOwnerLabel } from '@/constants/plans';
 import { DEV_PREVIEW_PAYWALL } from '@/constants/featureFlags';
 import { getApiUrl } from '@/lib/query-client';
+import { useResponsive } from '@/hooks/useResponsive';
 
 const themeOptions: { mode: ThemeMode; label: string; icon: keyof typeof Feather.glyphMap; color: string }[] = [
   { mode: 'light', label: 'Light', icon: 'sun', color: '#F59E0B' },
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
   const planInfo = PLANS[currentPlan] || PLANS.free;
   const vehicleLimit = user?.vehicleLimit || planInfo.vehicleLimit;
   const { vehicles, serviceLogs, maintenanceTasks } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
   const { fleet, myFleetRole, isFleetAdmin, createFleet } = useFleet();
   
   const [showFleetNameModal, setShowFleetNameModal] = useState(false);
@@ -214,6 +216,7 @@ export default function SettingsScreen() {
           paddingTop: headerHeight + Spacing.xl,
           paddingBottom: tabBarHeight + Spacing.xl,
           paddingHorizontal: Spacing.lg,
+          ...(isWide ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' } : {}),
         }}
         scrollIndicatorInsets={{ bottom: insets.bottom }}
       >
