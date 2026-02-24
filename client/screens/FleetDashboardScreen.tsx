@@ -52,6 +52,7 @@ import { Spacing, BorderRadius } from '@/constants/theme';
 import { Vehicle, ServiceLog, FleetMember, DashboardTask } from '@/types';
 import { getFleetRoleLabel } from '@/constants/plans';
 import { getApiUrl } from '@/lib/query-client';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type TabId = 'overview' | 'vehicles' | 'drivers' | 'logs' | 'costs' | 'reminders';
 
@@ -70,6 +71,7 @@ export default function FleetDashboardScreen() {
   const headerHeight = useHeaderHeight();
   const { fleet, fleetMembers, isFleetAdmin } = useFleet();
   const { vehicles, serviceLogs, dashboardTasks } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [isExporting, setIsExporting] = useState(false);
@@ -221,77 +223,82 @@ export default function FleetDashboardScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View style={[styles.header, { paddingTop: headerHeight + Spacing.md }]}>
-        <View style={styles.headerTop}>
-          <View style={{ flex: 1 }}>
-            <ThemedText type="h2">{fleet.name}</ThemedText>
-            <ThemedText type="body" style={{ color: theme.textSecondary }}>
-              Fleet Dashboard
-            </ThemedText>
+      <View style={[
+        { flex: 1 },
+        isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' }
+      ]}>
+        <View style={[styles.header, { paddingTop: headerHeight + Spacing.md }]}>
+          <View style={styles.headerTop}>
+            <View style={{ flex: 1 }}>
+              <ThemedText type="h2">{fleet.name}</ThemedText>
+              <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                Fleet Dashboard
+              </ThemedText>
+            </View>
+            {isFleetAdmin && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.exportButton,
+                  { 
+                    backgroundColor: theme.primary,
+                    opacity: pressed || isExporting ? 0.7 : 1 
+                  }
+                ]}
+                onPress={handleExportToSheets}
+                disabled={isExporting}
+              >
+                {isExporting ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <>
+                    <Feather name="upload" size={16} color="#fff" />
+                    <ThemedText type="small" style={{ color: '#fff', marginLeft: Spacing.xs }}>
+                      Export
+                    </ThemedText>
+                  </>
+                )}
+              </Pressable>
+            )}
           </View>
-          {isFleetAdmin && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.exportButton,
-                { 
-                  backgroundColor: theme.primary,
-                  opacity: pressed || isExporting ? 0.7 : 1 
-                }
-              ]}
-              onPress={handleExportToSheets}
-              disabled={isExporting}
-            >
-              {isExporting ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <>
-                  <Feather name="upload" size={16} color="#fff" />
-                  <ThemedText type="small" style={{ color: '#fff', marginLeft: Spacing.xs }}>
-                    Export
-                  </ThemedText>
-                </>
-              )}
-            </Pressable>
-          )}
         </View>
-      </View>
 
-      <ScrollView 
-        horizontal 
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabBar}
-        contentContainerStyle={styles.tabBarContent}
-      >
-        {TABS.map(tab => (
-          <Pressable
-            key={tab.id}
-            style={[
-              styles.tab,
-              activeTab === tab.id && { backgroundColor: theme.primary },
-              { borderColor: theme.border }
-            ]}
-            onPress={() => setActiveTab(tab.id)}
-          >
-            <Feather 
-              name={tab.icon as any} 
-              size={16} 
-              color={activeTab === tab.id ? '#fff' : theme.text} 
-            />
-            <ThemedText 
-              type="small" 
-              style={{ 
-                marginLeft: Spacing.xs,
-                color: activeTab === tab.id ? '#fff' : theme.text 
-              }}
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabBar}
+          contentContainerStyle={styles.tabBarContent}
+        >
+          {TABS.map(tab => (
+            <Pressable
+              key={tab.id}
+              style={[
+                styles.tab,
+                activeTab === tab.id && { backgroundColor: theme.primary },
+                { borderColor: theme.border }
+              ]}
+              onPress={() => setActiveTab(tab.id)}
             >
-              {tab.label}
-            </ThemedText>
-          </Pressable>
-        ))}
-      </ScrollView>
+              <Feather 
+                name={tab.icon as any} 
+                size={16} 
+                color={activeTab === tab.id ? '#fff' : theme.text} 
+              />
+              <ThemedText 
+                type="small" 
+                style={{ 
+                  marginLeft: Spacing.xs,
+                  color: activeTab === tab.id ? '#fff' : theme.text 
+                }}
+              >
+                {tab.label}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </ScrollView>
 
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}>
-        {renderTabContent()}
+        <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+          {renderTabContent()}
+        </View>
       </View>
     </ThemedView>
   );
@@ -304,6 +311,7 @@ function OverviewTab({ vehicles, logs, members, tasks }: {
   tasks: DashboardTask[];
 }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -345,12 +353,12 @@ function OverviewTab({ vehicles, logs, members, tasks }: {
   return (
     <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentContainer}>
       <View style={styles.statsGrid}>
-        <StatCard title="Total Vehicles" value={stats.totalVehicles.toString()} icon="truck" />
-        <StatCard title="Active Vehicles" value={stats.activeVehicles.toString()} icon="check-circle" />
-        <StatCard title="Overdue Services" value={stats.overdueCount.toString()} icon="alert-circle" variant={stats.overdueCount > 0 ? 'danger' : 'default'} />
-        <StatCard title="Monthly Cost" value={`$${stats.monthlyCost.toFixed(2)}`} icon="calendar" />
-        <StatCard title="YTD Cost" value={`$${stats.ytdCost.toFixed(2)}`} icon="trending-up" />
-        <StatCard title="Avg Cost/Vehicle" value={`$${stats.avgCostPerVehicle.toFixed(2)}`} icon="bar-chart" />
+        <StatCard title="Total Vehicles" value={stats.totalVehicles.toString()} icon="truck" isWide={isWide} />
+        <StatCard title="Active Vehicles" value={stats.activeVehicles.toString()} icon="check-circle" isWide={isWide} />
+        <StatCard title="Overdue Services" value={stats.overdueCount.toString()} icon="alert-circle" variant={stats.overdueCount > 0 ? 'danger' : 'default'} isWide={isWide} />
+        <StatCard title="Monthly Cost" value={`$${stats.monthlyCost.toFixed(2)}`} icon="calendar" isWide={isWide} />
+        <StatCard title="YTD Cost" value={`$${stats.ytdCost.toFixed(2)}`} icon="trending-up" isWide={isWide} />
+        <StatCard title="Avg Cost/Vehicle" value={`$${stats.avgCostPerVehicle.toFixed(2)}`} icon="bar-chart" isWide={isWide} />
       </View>
 
       {stats.mostExpensive && stats.mostExpensive.cost > 0 ? (
@@ -375,17 +383,18 @@ function OverviewTab({ vehicles, logs, members, tasks }: {
   );
 }
 
-function StatCard({ title, value, icon, variant = 'default' }: { 
+function StatCard({ title, value, icon, variant = 'default', isWide = false }: { 
   title: string; 
   value: string; 
   icon: string;
   variant?: 'default' | 'danger';
+  isWide?: boolean;
 }) {
   const { theme } = useTheme();
   const iconColor = variant === 'danger' ? theme.danger : theme.primary;
 
   return (
-    <Card style={styles.statCard}>
+    <Card style={{ ...styles.statCard, width: isWide ? '31%' : '47%' }}>
       <Feather name={icon as any} size={24} color={iconColor} />
       <ThemedText type="h3" style={{ marginTop: Spacing.sm }}>{value}</ThemedText>
       <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.xs }}>{title}</ThemedText>
@@ -395,6 +404,7 @@ function StatCard({ title, value, icon, variant = 'default' }: {
 
 function VehiclesTab({ vehicles, members }: { vehicles: Vehicle[]; members: FleetMember[] }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const getDriverName = (vehicle: Vehicle) => {
     if (!vehicle.assignedDriverIds?.length) return 'Unassigned';
@@ -407,51 +417,56 @@ function VehiclesTab({ vehicles, members }: { vehicles: Vehicle[]; members: Flee
   };
 
   const renderVehicle = ({ item }: { item: Vehicle }) => (
-    <Card style={styles.listCard}>
-      <View style={styles.listCardHeader}>
-        <Feather 
-          name={item.vehicleType === 'semi' ? 'truck' : item.vehicleType === 'pickup' ? 'truck' : 'navigation'} 
-          size={20} 
-          color={theme.primary} 
-        />
-        <View style={{ flex: 1, marginLeft: Spacing.md }}>
-          <ThemedText type="h4">{item.nickname}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.year} {item.make} {item.model}
-          </ThemedText>
+    <View style={{ flex: 1, maxWidth: isWide ? '50%' : '100%', paddingHorizontal: isWide ? Spacing.xs : 0 }}>
+      <Card style={styles.listCard}>
+        <View style={styles.listCardHeader}>
+          <Feather 
+            name={item.vehicleType === 'semi' ? 'truck' : item.vehicleType === 'pickup' ? 'truck' : 'navigation'} 
+            size={20} 
+            color={theme.primary} 
+          />
+          <View style={{ flex: 1, marginLeft: Spacing.md }}>
+            <ThemedText type="h4">{item.nickname}</ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {item.year} {item.make} {item.model}
+            </ThemedText>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: item.isActive ? theme.success + '20' : theme.textSecondary + '20' }]}>
+            <ThemedText type="small" style={{ color: item.isActive ? theme.success : theme.textSecondary }}>
+              {item.isActive ? 'Active' : 'Inactive'}
+            </ThemedText>
+          </View>
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: item.isActive ? theme.success + '20' : theme.textSecondary + '20' }]}>
-          <ThemedText type="small" style={{ color: item.isActive ? theme.success : theme.textSecondary }}>
-            {item.isActive ? 'Active' : 'Inactive'}
-          </ThemedText>
+        <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>VIN</ThemedText>
+            <ThemedText type="small">{item.vin || 'N/A'}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Odometer</ThemedText>
+            <ThemedText type="small">{item.currentOdometer.toLocaleString()} {item.odometerUnit}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Driver</ThemedText>
+            <ThemedText type="small">{getDriverName(item)}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Last Updated</ThemedText>
+            <ThemedText type="small">{getLastServiceDate(item)}</ThemedText>
+          </View>
         </View>
-      </View>
-      <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>VIN</ThemedText>
-          <ThemedText type="small">{item.vin || 'N/A'}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Odometer</ThemedText>
-          <ThemedText type="small">{item.currentOdometer.toLocaleString()} {item.odometerUnit}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Driver</ThemedText>
-          <ThemedText type="small">{getDriverName(item)}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Last Updated</ThemedText>
-          <ThemedText type="small">{getLastServiceDate(item)}</ThemedText>
-        </View>
-      </View>
-    </Card>
+      </Card>
+    </View>
   );
 
   return (
     <FlatList
+      key={isWide ? 'wide' : 'narrow'}
       data={vehicles}
       renderItem={renderVehicle}
       keyExtractor={item => item.id}
+      numColumns={isWide ? 2 : 1}
+      {...(isWide ? { columnWrapperStyle: { gap: Spacing.sm } } : {})}
       contentContainerStyle={styles.tabContentContainer}
       ListEmptyComponent={
         <View style={styles.emptyList}>
@@ -467,6 +482,7 @@ function VehiclesTab({ vehicles, members }: { vehicles: Vehicle[]; members: Flee
 
 function DriversTab({ members, vehicles }: { members: FleetMember[]; vehicles: Vehicle[] }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const getAssignedVehicles = (member: FleetMember) => {
     const assigned = vehicles.filter(v => v.assignedDriverIds?.includes(member.userId));
@@ -474,43 +490,48 @@ function DriversTab({ members, vehicles }: { members: FleetMember[]; vehicles: V
   };
 
   const renderMember = ({ item }: { item: FleetMember }) => (
-    <Card style={styles.listCard}>
-      <View style={styles.listCardHeader}>
-        <View style={[styles.avatarCircle, { backgroundColor: theme.primary + '20' }]}>
-          <ThemedText type="h4" style={{ color: theme.primary }}>
-            {(item.displayName || 'U').charAt(0).toUpperCase()}
-          </ThemedText>
+    <View style={{ flex: 1, maxWidth: isWide ? '50%' : '100%', paddingHorizontal: isWide ? Spacing.xs : 0 }}>
+      <Card style={styles.listCard}>
+        <View style={styles.listCardHeader}>
+          <View style={[styles.avatarCircle, { backgroundColor: theme.primary + '20' }]}>
+            <ThemedText type="h4" style={{ color: theme.primary }}>
+              {(item.displayName || 'U').charAt(0).toUpperCase()}
+            </ThemedText>
+          </View>
+          <View style={{ flex: 1, marginLeft: Spacing.md }}>
+            <ThemedText type="h4">{item.displayName || 'Unknown'}</ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {item.email || 'No email'}
+            </ThemedText>
+          </View>
+          <View style={[styles.roleBadge, { backgroundColor: item.role === 'admin' ? theme.primary + '20' : theme.accent + '20' }]}>
+            <ThemedText type="small" style={{ color: item.role === 'admin' ? theme.primary : theme.accent }}>
+              {getFleetRoleLabel(item.role)}
+            </ThemedText>
+          </View>
         </View>
-        <View style={{ flex: 1, marginLeft: Spacing.md }}>
-          <ThemedText type="h4">{item.displayName || 'Unknown'}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.email || 'No email'}
-          </ThemedText>
+        <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Assigned Vehicles</ThemedText>
+            <ThemedText type="small">{getAssignedVehicles(item)}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Joined</ThemedText>
+            <ThemedText type="small">{new Date(item.createdAt).toLocaleDateString()}</ThemedText>
+          </View>
         </View>
-        <View style={[styles.roleBadge, { backgroundColor: item.role === 'admin' ? theme.primary + '20' : theme.accent + '20' }]}>
-          <ThemedText type="small" style={{ color: item.role === 'admin' ? theme.primary : theme.accent }}>
-            {getFleetRoleLabel(item.role)}
-          </ThemedText>
-        </View>
-      </View>
-      <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Assigned Vehicles</ThemedText>
-          <ThemedText type="small">{getAssignedVehicles(item)}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Joined</ThemedText>
-          <ThemedText type="small">{new Date(item.createdAt).toLocaleDateString()}</ThemedText>
-        </View>
-      </View>
-    </Card>
+      </Card>
+    </View>
   );
 
   return (
     <FlatList
+      key={isWide ? 'wide' : 'narrow'}
       data={members}
       renderItem={renderMember}
       keyExtractor={item => item.id}
+      numColumns={isWide ? 2 : 1}
+      {...(isWide ? { columnWrapperStyle: { gap: Spacing.sm } } : {})}
       contentContainerStyle={styles.tabContentContainer}
       ListEmptyComponent={
         <View style={styles.emptyList}>
@@ -526,6 +547,7 @@ function DriversTab({ members, vehicles }: { members: FleetMember[]; vehicles: V
 
 function MaintenanceLogsTab({ logs, vehicles }: { logs: ServiceLog[]; vehicles: Vehicle[] }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const getVehicleName = (vehicleId: string) => {
     const vehicle = vehicles.find(v => v.id === vehicleId);
@@ -538,49 +560,54 @@ function MaintenanceLogsTab({ logs, vehicles }: { logs: ServiceLog[]; vehicles: 
   );
 
   const renderLog = ({ item }: { item: ServiceLog }) => (
-    <Card style={styles.listCard}>
-      <View style={styles.listCardHeader}>
-        <Feather name="tool" size={20} color={theme.primary} />
-        <View style={{ flex: 1, marginLeft: Spacing.md }}>
-          <ThemedText type="h4">{item.taskName}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {getVehicleName(item.vehicleId)}
-          </ThemedText>
-        </View>
-        {item.cost ? (
-          <ThemedText type="h4" style={{ color: theme.accent }}>
-            ${item.cost.toFixed(2)}
-          </ThemedText>
-        ) : null}
-      </View>
-      <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Date</ThemedText>
-          <ThemedText type="small">{new Date(item.date).toLocaleDateString()}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Odometer</ThemedText>
-          <ThemedText type="small">{item.odometer.toLocaleString()}</ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Category</ThemedText>
-          <ThemedText type="small">{item.category || 'General'}</ThemedText>
-        </View>
-        {item.notes ? (
-          <View style={[styles.detailItem, { flexDirection: 'column', alignItems: 'flex-start' }]}>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>Notes</ThemedText>
-            <ThemedText type="small">{item.notes}</ThemedText>
+    <View style={{ flex: 1, maxWidth: isWide ? '50%' : '100%', paddingHorizontal: isWide ? Spacing.xs : 0 }}>
+      <Card style={styles.listCard}>
+        <View style={styles.listCardHeader}>
+          <Feather name="tool" size={20} color={theme.primary} />
+          <View style={{ flex: 1, marginLeft: Spacing.md }}>
+            <ThemedText type="h4">{item.taskName}</ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {getVehicleName(item.vehicleId)}
+            </ThemedText>
           </View>
-        ) : null}
-      </View>
-    </Card>
+          {item.cost ? (
+            <ThemedText type="h4" style={{ color: theme.accent }}>
+              ${item.cost.toFixed(2)}
+            </ThemedText>
+          ) : null}
+        </View>
+        <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Date</ThemedText>
+            <ThemedText type="small">{new Date(item.date).toLocaleDateString()}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Odometer</ThemedText>
+            <ThemedText type="small">{item.odometer.toLocaleString()}</ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Category</ThemedText>
+            <ThemedText type="small">{item.category || 'General'}</ThemedText>
+          </View>
+          {item.notes ? (
+            <View style={[styles.detailItem, { flexDirection: 'column', alignItems: 'flex-start' }]}>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>Notes</ThemedText>
+              <ThemedText type="small">{item.notes}</ThemedText>
+            </View>
+          ) : null}
+        </View>
+      </Card>
+    </View>
   );
 
   return (
     <FlatList
+      key={isWide ? 'wide' : 'narrow'}
       data={sortedLogs}
       renderItem={renderLog}
       keyExtractor={item => item.id}
+      numColumns={isWide ? 2 : 1}
+      {...(isWide ? { columnWrapperStyle: { gap: Spacing.sm } } : {})}
       contentContainerStyle={styles.tabContentContainer}
       ListEmptyComponent={
         <View style={styles.emptyList}>
@@ -596,6 +623,7 @@ function MaintenanceLogsTab({ logs, vehicles }: { logs: ServiceLog[]; vehicles: 
 
 function CostsTab({ logs, vehicles }: { logs: ServiceLog[]; vehicles: Vehicle[] }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const costData = useMemo(() => {
     const now = new Date();
@@ -664,23 +692,28 @@ function CostsTab({ logs, vehicles }: { logs: ServiceLog[]; vehicles: Vehicle[] 
       <ThemedText type="h4" style={{ marginTop: Spacing.xl, marginBottom: Spacing.md }}>
         Cost Per Vehicle
       </ThemedText>
-      {costData.vehicleCosts.map(({ vehicle, totalCost, costPerMile }) => (
-        <Card key={vehicle.id} style={styles.vehicleCostCard}>
-          <View style={styles.vehicleCostHeader}>
-            <ThemedText type="h4">{vehicle.nickname}</ThemedText>
-            <ThemedText type="h4" style={{ color: theme.accent }}>${totalCost.toFixed(2)}</ThemedText>
+      <View style={isWide ? { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm } : undefined}>
+        {costData.vehicleCosts.map(({ vehicle, totalCost, costPerMile }) => (
+          <View key={vehicle.id} style={isWide ? { width: '48%' } : undefined}>
+            <Card style={styles.vehicleCostCard}>
+              <View style={styles.vehicleCostHeader}>
+                <ThemedText type="h4">{vehicle.nickname}</ThemedText>
+                <ThemedText type="h4" style={{ color: theme.accent }}>${totalCost.toFixed(2)}</ThemedText>
+              </View>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                Cost per {vehicle.odometerUnit}: ${costPerMile.toFixed(4)}
+              </ThemedText>
+            </Card>
           </View>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Cost per {vehicle.odometerUnit}: ${costPerMile.toFixed(4)}
-          </ThemedText>
-        </Card>
-      ))}
+        ))}
+      </View>
     </ScrollView>
   );
 }
 
 function RemindersTab({ tasks, vehicles }: { tasks: DashboardTask[]; vehicles: Vehicle[] }) {
   const { theme } = useTheme();
+  const { isWide, columns } = useResponsive();
 
   const sortedTasks = useMemo(() => {
     const overdue = tasks.filter(t => t.status === 'overdue');
@@ -706,46 +739,48 @@ function RemindersTab({ tasks, vehicles }: { tasks: DashboardTask[]; vehicles: V
   };
 
   const renderTask = ({ item }: { item: DashboardTask }) => (
-    <Card style={styles.listCard}>
-      <View style={styles.listCardHeader}>
-        <Feather 
-          name={item.status === 'overdue' ? 'alert-circle' : item.status === 'dueSoon' ? 'clock' : 'calendar'} 
-          size={20} 
-          color={getStatusColor(item.status)} 
-        />
-        <View style={{ flex: 1, marginLeft: Spacing.md }}>
-          <ThemedText type="h4">{item.name}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {item.vehicleName}
-          </ThemedText>
+    <View style={{ flex: 1, maxWidth: isWide ? '50%' : '100%', paddingHorizontal: isWide ? Spacing.xs : 0 }}>
+      <Card style={styles.listCard}>
+        <View style={styles.listCardHeader}>
+          <Feather 
+            name={item.status === 'overdue' ? 'alert-circle' : item.status === 'dueSoon' ? 'clock' : 'calendar'} 
+            size={20} 
+            color={getStatusColor(item.status)} 
+          />
+          <View style={{ flex: 1, marginLeft: Spacing.md }}>
+            <ThemedText type="h4">{item.name}</ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              {item.vehicleName}
+            </ThemedText>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
+            <ThemedText type="small" style={{ color: getStatusColor(item.status) }}>
+              {getStatusLabel(item.status)}
+            </ThemedText>
+          </View>
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-          <ThemedText type="small" style={{ color: getStatusColor(item.status) }}>
-            {getStatusLabel(item.status)}
-          </ThemedText>
+        <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Miles/Km Remaining</ThemedText>
+            <ThemedText type="small">
+              {item.milesRemaining !== null ? item.milesRemaining.toLocaleString() : 'N/A'}
+            </ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Days Remaining</ThemedText>
+            <ThemedText type="small">
+              {item.daysRemaining !== null ? item.daysRemaining : 'N/A'}
+            </ThemedText>
+          </View>
+          <View style={styles.detailItem}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>Due Date</ThemedText>
+            <ThemedText type="small">
+              {item.nextDueDate ? new Date(item.nextDueDate).toLocaleDateString() : 'N/A'}
+            </ThemedText>
+          </View>
         </View>
-      </View>
-      <View style={[styles.listCardDetails, { borderTopColor: theme.border }]}>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Miles/Km Remaining</ThemedText>
-          <ThemedText type="small">
-            {item.milesRemaining !== null ? item.milesRemaining.toLocaleString() : 'N/A'}
-          </ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Days Remaining</ThemedText>
-          <ThemedText type="small">
-            {item.daysRemaining !== null ? item.daysRemaining : 'N/A'}
-          </ThemedText>
-        </View>
-        <View style={styles.detailItem}>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>Due Date</ThemedText>
-          <ThemedText type="small">
-            {item.nextDueDate ? new Date(item.nextDueDate).toLocaleDateString() : 'N/A'}
-          </ThemedText>
-        </View>
-      </View>
-    </Card>
+      </Card>
+    </View>
   );
 
   const overdueCount = tasks.filter(t => t.status === 'overdue').length;
@@ -753,9 +788,12 @@ function RemindersTab({ tasks, vehicles }: { tasks: DashboardTask[]; vehicles: V
 
   return (
     <FlatList
+      key={isWide ? 'wide' : 'narrow'}
       data={sortedTasks}
       renderItem={renderTask}
       keyExtractor={item => item.id}
+      numColumns={isWide ? 2 : 1}
+      {...(isWide ? { columnWrapperStyle: { gap: Spacing.sm } } : {})}
       contentContainerStyle={styles.tabContentContainer}
       ListHeaderComponent={
         <View style={styles.alertSummary}>
@@ -847,7 +885,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   statCard: {
-    width: '47%',
     alignItems: 'center',
     padding: Spacing.lg,
   },
