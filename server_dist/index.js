@@ -730,15 +730,8 @@ function setupErrorHandler(app2) {
   configureExpoAndLanding(app);
   const server = await registerRoutes(app);
   setupErrorHandler(app);
-  const port = parseInt(process.env.PORT || "5000", 10);
-  server.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true
-    },
-    () => {
-      log(`express server serving on port ${port}`);
-    }
-  );
+  const PORT = process.env.PORT || 5e3;
+  app.listen(PORT, "0.0.0.0", () => {
+    log(`express server serving on port ${PORT}`);
+  });
 })();
