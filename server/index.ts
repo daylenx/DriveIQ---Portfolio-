@@ -215,6 +215,24 @@ function configureExpoAndLanding(app: express.Application) {
 
       next();
     });
+  } else {
+    app.get("*", (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith("/api")) {
+        return next();
+      }
+
+      const platform = req.header("expo-platform");
+      if (platform && (platform === "ios" || platform === "android")) {
+        return next();
+      }
+
+      return serveLandingPage({
+        req,
+        res,
+        landingPageTemplate,
+        appName,
+      });
+    });
   }
 
   log("Expo routing: Checking expo-platform header on / and /manifest");

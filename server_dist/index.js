@@ -661,6 +661,24 @@ function serveExpoManifest(platform, res) {
   const manifest = fs.readFileSync(manifestPath, "utf-8");
   res.send(manifest);
 }
+function serveLandingPage({
+  req,
+  res,
+  landingPageTemplate,
+  appName
+}) {
+  const forwardedProto = req.header("x-forwarded-proto");
+  const protocol = forwardedProto || req.protocol || "https";
+  const forwardedHost = req.header("x-forwarded-host");
+  const host = forwardedHost || req.get("host");
+  const baseUrl = `${protocol}://${host}`;
+  const expsUrl = `${host}`;
+  log(`baseUrl`, baseUrl);
+  log(`expsUrl`, expsUrl);
+  const html = landingPageTemplate.replace(/BASE_URL_PLACEHOLDER/g, baseUrl).replace(/EXPS_URL_PLACEHOLDER/g, expsUrl).replace(/APP_NAME_PLACEHOLDER/g, appName);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.status(200).send(html);
+}
 function configureExpoAndLanding(app2) {
   const templatePath = path.resolve(
     process.cwd(),
@@ -708,6 +726,22 @@ function configureExpoAndLanding(app2) {
         return res.sendFile(webIndexPath);
       }
       next();
+    });
+  } else {
+    app2.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api")) {
+        return next();
+      }
+      const platform = req.header("expo-platform");
+      if (platform && (platform === "ios" || platform === "android")) {
+        return next();
+      }
+      return serveLandingPage({
+        req,
+        res,
+        landingPageTemplate,
+        appName
+      });
     });
   }
   log("Expo routing: Checking expo-platform header on / and /manifest");

@@ -10,8 +10,8 @@ externalPort = 80
 
 [deployment]
 run = ["sh", "-c", "npm run server:prod"]
-deploymentTarget = "gce"
-build = ["sh", "-c", "npm run server:build && npm run expo:static:build"]
+deploymentTarget = "autoscale"
+build = ["sh", "-c", "npm run server:build && npm run expo:static:build && npx expo export --platform web --output-dir dist/web"]
 
 [userenv]
 
