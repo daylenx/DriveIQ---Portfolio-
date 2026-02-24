@@ -1,0 +1,152 @@
+{
+  "id": "d0ceb491-ba2d-4aaf-81f7-ec2258e51f40",
+  "createdAt": "2026-02-24T06:07:11.371Z",
+  "runtimeVersion": "exposdk:54.0.0",
+  "launchAsset": {
+    "key": "bundle-1771913231371-6406",
+    "contentType": "application/javascript",
+    "url": "https://57b67295-c173-4453-ab7a-b85c9f187cc7-00-xb51caloupia.worf.replit.dev/1771913231371-6406/_expo/static/js/android/bundle.js"
+  },
+  "assets": [],
+  "metadata": {},
+  "extra": {
+    "eas": {
+      "projectId": "bd655f04-817d-4712-bf9c-d11407c22d0e"
+    },
+    "expoClient": {
+      "name": "DriveIQ Maintenance",
+      "slug": "driveiq",
+      "version": "1.0.0",
+      "orientation": "portrait",
+      "icon": "./assets/images/icon.png",
+      "scheme": [
+        "driveiq",
+        "com.googleusercontent.apps.932909380820-5ftf3frro6viia8f7mttpfn66p29jvm8"
+      ],
+      "userInterfaceStyle": "automatic",
+      "newArchEnabled": true,
+      "ios": {
+        "supportsTablet": true,
+        "bundleIdentifier": "com.daylenhall.driveiq",
+        "buildNumber": "23",
+        "googleServicesFile": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+Q0xJRU5UX0lEPC9rZXk+Cgk8c3RyaW5nPjkzMjkwOTM4MDgyMC01ZnRmM2Zycm82dmlpYThmN210dHBmbjY2cDI5anZtOC5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbTwvc3RyaW5nPgoJPGtleT5SRVZFUlNFRF9DTElFTlRfSUQ8L2tleT4KCTxzdHJpbmc+Y29tLmdvb2dsZXVzZXJjb250ZW50LmFwcHMuOTMyOTA5MzgwODIwLTVmdGYzZnJybzZ2aWlhOGY3bXR0cGZuNjZwMjlqdm04PC9zdHJpbmc+Cgk8a2V5PkFQSV9LRVk8L2tleT4KCTxzdHJpbmc+QUl6YVN5REwxS3F1bmtFR0x4dkgxTXZSRHlZazQ0NGhEVEhtQWp3PC9zdHJpbmc+Cgk8a2V5PkdDTV9TRU5ERVJfSUQ8L2tleT4KCTxzdHJpbmc+OTMyOTA5MzgwODIwPC9zdHJpbmc+Cgk8a2V5PlBMSVNUX1ZFUlNJT048L2tleT4KCTxzdHJpbmc+MTwvc3RyaW5nPgoJPGtleT5CVU5ETEVfSUQ8L2tleT4KCTxzdHJpbmc+Y29tLmRheWxlbmhhbGwuZHJpdmVpcTwvc3RyaW5nPgoJPGtleT5QUk9KRUNUX0lEPC9rZXk+Cgk8c3RyaW5nPmRyaXZlaXEtM2FkZTQ8L3N0cmluZz4KCTxrZXk+U1RPUkFHRV9CVUNLRVQ8L2tleT4KCTxzdHJpbmc+ZHJpdmVpcS0zYWRlNC5maXJlYmFzZXN0b3JhZ2UuYXBwPC9zdHJpbmc+Cgk8a2V5PklTX0FEU19FTkFCTEVEPC9rZXk+Cgk8ZmFsc2U+PC9mYWxzZT4KCTxrZXk+SVNfQU5BTFlUSUNTX0VOQUJMRUQ8L2tleT4KCTxmYWxzZT48L2ZhbHNlPgoJPGtleT5JU19BUFBJTlZJVEVfRU5BQkxFRDwva2V5PgoJPHRydWU+PC90cnVlPgoJPGtleT5JU19HQ01fRU5BQkxFRDwva2V5PgoJPHRydWU+PC90cnVlPgoJPGtleT5JU19TSUdOSU5fRU5BQkxFRDwva2V5PgoJPHRydWU+PC90cnVlPgoJPGtleT5HT09HTEVfQVBQX0lEPC9rZXk+Cgk8c3RyaW5nPjE6OTMyOTA5MzgwODIwOmlvczoxYjY3NDBlNTAyOWRiNTcwNGVmNzQxPC9zdHJpbmc+CjwvZGljdD4KPC9wbGlzdD4K",
+        "infoPlist": {
+          "NSLocationWhenInUseUsageDescription": "DriveIQ needs your location to help connect you with nearby roadside assistance when requested.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "DriveIQ needs your location to help connect you with nearby roadside assistance when requested.",
+          "NSCameraUsageDescription": "DriveIQ needs camera access to take photos of receipts.",
+          "NSPhotoLibraryUsageDescription": "DriveIQ needs photo library access to attach receipt photos.",
+          "ITSAppUsesNonExemptEncryption": false
+        }
+      },
+      "android": {
+        "adaptiveIcon": {
+          "backgroundColor": "#2563EB",
+          "foregroundImage": "./assets/images/android-icon-foreground.png",
+          "backgroundImage": "./assets/images/android-icon-background.png",
+          "monochromeImage": "./assets/images/android-icon-monochrome.png",
+          "foregroundImageUrl": "http://127.0.0.1:8081/assets/./assets/images/android-icon-foreground.png",
+          "monochromeImageUrl": "http://127.0.0.1:8081/assets/./assets/images/android-icon-monochrome.png",
+          "backgroundImageUrl": "http://127.0.0.1:8081/assets/./assets/images/android-icon-background.png"
+        },
+        "edgeToEdgeEnabled": true,
+        "predictiveBackGestureEnabled": false,
+        "package": "com.daylenhall.driveiq",
+        "permissions": [
+          "android.permission.ACCESS_COARSE_LOCATION",
+          "android.permission.ACCESS_FINE_LOCATION",
+          "android.permission.CAMERA",
+          "android.permission.RECORD_AUDIO"
+        ]
+      },
+      "web": {
+        "output": "single",
+        "favicon": "./assets/images/favicon.png"
+      },
+      "plugins": [
+        [
+          "expo-splash-screen",
+          {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 200,
+            "resizeMode": "contain",
+            "backgroundColor": "#2563EB",
+            "dark": {
+              "backgroundColor": "#1E40AF"
+            }
+          }
+        ],
+        "expo-web-browser",
+        [
+          "expo-location",
+          {
+            "locationAlwaysAndWhenInUsePermission": "Allow DriveIQ to use your location to track trips."
+          }
+        ],
+        [
+          "expo-image-picker",
+          {
+            "photosPermission": "Allow DriveIQ to access your photos to attach receipts.",
+            "cameraPermission": "Allow DriveIQ to take photos of receipts."
+          }
+        ],
+        "@react-native-community/datetimepicker"
+      ],
+      "experiments": {
+        "reactCompiler": false
+      },
+      "extra": {
+        "eas": {
+          "projectId": "bd655f04-817d-4712-bf9c-d11407c22d0e"
+        }
+      },
+      "_internal": {
+        "isDebug": false,
+        "projectRoot": "/home/runner/workspace",
+        "dynamicConfigPath": {},
+        "staticConfigPath": "/home/runner/workspace/app.json",
+        "packageJsonPath": "/home/runner/workspace/package.json",
+        "pluginHistory": {
+          "expo-splash-screen": {
+            "name": "expo-splash-screen",
+            "version": "31.0.13"
+          },
+          "expo-web-browser": {
+            "name": "expo-web-browser",
+            "version": "15.0.10"
+          },
+          "expo-location": {
+            "name": "expo-location",
+            "version": "19.0.8"
+          },
+          "expo-image-picker": {
+            "name": "expo-image-picker",
+            "version": "17.0.10"
+          }
+        }
+      },
+      "sdkVersion": "54.0.0",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "androidStatusBar": {
+        "backgroundColor": "#2563EB"
+      },
+      "iconUrl": "http://127.0.0.1:8081/assets/./assets/images/icon.png",
+      "hostUri": "57b67295-c173-4453-ab7a-b85c9f187cc7-00-xb51caloupia.worf.replit.dev/android"
+    },
+    "expoGo": {
+      "debuggerHost": "57b67295-c173-4453-ab7a-b85c9f187cc7-00-xb51caloupia.worf.replit.dev/android",
+      "developer": {
+        "tool": "expo-cli",
+        "projectRoot": "/home/runner/workspace"
+      },
+      "packagerOpts": {
+        "dev": false
+      },
+      "mainModuleName": "client/index"
+    },
+    "scopeKey": "@anonymous/driveiq-7a64f966-a534-4a11-b09e-5213b814ad77"
+  }
+}
