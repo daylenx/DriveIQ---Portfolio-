@@ -25,4 +25,29 @@ EXPO_PUBLIC_FIREBASE_APP_ID = "1:932909380820:web:e9853263f13be1af4ef741"
 [nix]
 channel = "stable-25_05"
 
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Start Server"
+mode = "sequential"
+author = 51459336
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run serve:prod"
+
+[[workflows.workflow]]
+name = "Start Server"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run server:prod"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
 
