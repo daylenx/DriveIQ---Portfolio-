@@ -13,6 +13,7 @@ import { useData } from '@/context/DataContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { MaintenanceStackParamList } from '@/navigation/MaintenanceStackNavigator';
 import { formatMiles } from '@/lib/storage';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type RouteProps = RouteProp<MaintenanceStackParamList, 'TaskDetail'>;
 type NavProp = NativeStackNavigationProp<MaintenanceStackParamList>;
@@ -24,6 +25,7 @@ export default function TaskDetailScreen() {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteProps>();
   const { vehicles, serviceLogs } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const task = route.params.task;
   const vehicle = task ? vehicles.find((v) => v.id === task.vehicleId) : null;
@@ -54,6 +56,7 @@ export default function TaskDetailScreen() {
             paddingTop: headerHeight + Spacing.xl,
             paddingBottom: insets.bottom + Spacing.xl,
           },
+          isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
         ]}
       >
         <View style={styles.scrollContent}>

@@ -15,6 +15,7 @@ import { useRevenueCat } from '@/context/RevenueCatContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { PLANS, PlanId, Plan, AccountType } from '@/constants/plans';
 import { DEV_PREVIEW_PAYWALL, PAYWALLS_ENABLED } from '@/constants/featureFlags';
+import { useResponsive } from '@/hooks/useResponsive';
 
 interface PlanCardProps {
   plan: Plan;
@@ -112,6 +113,7 @@ export default function PricingScreen() {
   const [pendingFleetPlan, setPendingFleetPlan] = useState<PlanId | null>(null);
   const [isCreatingFleet, setIsCreatingFleet] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const currentPlanId = user?.plan || 'free';
   const accountType = user?.accountType || 'personal';
@@ -268,6 +270,7 @@ export default function PricingScreen() {
         contentContainerStyle={[
           styles.content,
           { paddingTop: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl },
+          isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
         ]}
         showsVerticalScrollIndicator={false}
       >

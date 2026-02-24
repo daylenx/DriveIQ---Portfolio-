@@ -16,6 +16,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { getFleetRoleLabel, getOwnerLabel } from '@/constants/plans';
 import { PermissionLevel, FamilyMember, FleetMember, FleetRole } from '@/types';
+import { useResponsive } from '@/hooks/useResponsive';
 
 export default function FamilyManagementScreen() {
   const navigation = useNavigation();
@@ -24,6 +25,7 @@ export default function FamilyManagementScreen() {
   const { user } = useAuth();
   const { vehicles } = useData();
   const { canManageFamily } = usePermissions();
+  const { isWide, contentMaxWidth } = useResponsive();
   
   const {
     familyMembers,
@@ -160,6 +162,7 @@ export default function FamilyManagementScreen() {
         contentContainerStyle={[
           styles.content,
           { paddingTop: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl },
+          isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
         ]}
         showsVerticalScrollIndicator={false}
       >

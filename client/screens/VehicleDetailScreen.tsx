@@ -16,6 +16,7 @@ import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 import { VehiclesStackParamList } from '@/navigation/VehiclesStackNavigator';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { formatMiles } from '@/lib/storage';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type RouteProps = RouteProp<VehiclesStackParamList, 'VehicleDetail'>;
 type StackNavProp = NativeStackNavigationProp<VehiclesStackParamList>;
@@ -29,6 +30,7 @@ export default function VehicleDetailScreen() {
   const rootNav = useNavigation<RootNavProp>();
   const route = useRoute<RouteProps>();
   const { vehicles, maintenanceTasks, removeVehicle, serviceLogs } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const vehicle = vehicles.find((v) => v.id === route.params.vehicleId);
   const vehicleTasks = maintenanceTasks.filter((t) => t.vehicleId === route.params.vehicleId);
@@ -78,11 +80,14 @@ export default function VehicleDetailScreen() {
     <ThemedView style={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={{
-          paddingTop: headerHeight + Spacing.xl,
-          paddingBottom: insets.bottom + Spacing.xl,
-          paddingHorizontal: Spacing.lg,
-        }}
+        contentContainerStyle={[
+          {
+            paddingTop: headerHeight + Spacing.xl,
+            paddingBottom: insets.bottom + Spacing.xl,
+            paddingHorizontal: Spacing.lg,
+          },
+          isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
+        ]}
         scrollIndicatorInsets={{ bottom: insets.bottom }}
       >
         <OdometerReminderBanner

@@ -20,6 +20,7 @@ import { Spacing, BorderRadius } from "@/constants/theme";
 import { MaintenanceStackParamList } from "@/navigation/MaintenanceStackNavigator";
 import { formatMiles } from "@/lib/storage";
 import { DashboardTask, MaintenanceTask } from "@/types";
+import { useResponsive } from "@/hooks/useResponsive";
 
 type NavigationProp = NativeStackNavigationProp<MaintenanceStackParamList>;
 
@@ -30,6 +31,7 @@ export default function MaintenanceScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const headerHeight = useHeaderHeight();
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const filteredTasks = selectedVehicleId
     ? dashboardTasks.filter((t) => t.vehicleId === selectedVehicleId)
@@ -82,6 +84,7 @@ export default function MaintenanceScreen() {
         contentContainerStyle={[
           styles.content,
           { paddingTop: headerHeight + Spacing.md, paddingBottom: tabBarHeight + Spacing.xl },
+          isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
         ]}
         refreshControl={
           <RefreshControl refreshing={isLoading} onRefresh={refreshData} />

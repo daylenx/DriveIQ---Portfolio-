@@ -10,10 +10,12 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
+  const { isWide } = useResponsive();
   const { signIn, signUp, signInWithApple, resetPassword } = useAuth();
   
   const [isLogin, setIsLogin] = useState(true);
@@ -141,6 +143,7 @@ export default function AuthScreen() {
           {
             paddingTop: insets.top + Spacing['4xl'],
             paddingBottom: insets.bottom + Spacing['2xl'],
+            ...(isWide ? { maxWidth: 480, alignSelf: 'center' as const, width: '100%' as any } : {}),
           },
         ]}
       >

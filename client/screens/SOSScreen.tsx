@@ -54,6 +54,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useData } from '@/context/DataContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { VehicleType } from '@/types';
+import { useResponsive } from '@/hooks/useResponsive';
 
 type ServiceType = 'tow' | 'mechanic';
 
@@ -72,6 +73,7 @@ export default function SOSScreen() {
   const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
   const { vehicles, activeVehicle } = useData();
+  const { isWide, contentMaxWidth } = useResponsive();
 
   const [selectedService, setSelectedService] = useState<ServiceType | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -364,7 +366,11 @@ export default function SOSScreen() {
         style={styles.scrollView}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: headerHeight + Spacing.md, paddingBottom: insets.bottom + 100 },
+          {
+            paddingTop: headerHeight + Spacing.md,
+            paddingBottom: insets.bottom + 100,
+            ...(isWide ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any } : {}),
+          },
         ]}
       >
         <View style={styles.header}>
