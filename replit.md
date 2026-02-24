@@ -53,6 +53,11 @@ DriveIQ is a cross-platform mobile application built with Expo React Native for 
     - Location permission requested only on "Find Nearby" tap (no background tracking)
     - Nearby places search via Google Places API with tap-to-call functionality
     - Share location feature opens share sheet with Apple/Google Maps links
+- **Legal Compliance (App Store 3.1.2)**: In-app Terms of Use (EULA) and Privacy Policy screens.
+    - LegalScreen (`client/screens/LegalScreen.tsx`) displays both documents natively in-app.
+    - Accessible from: PricingScreen footer links and Settings > Legal section.
+    - PricingScreen shows subscription billing details: monthly billing, auto-renewal notice, per-plan pricing with duration.
+    - Source documents: `terms_of_use.md` and `privacy_policy.md` in project root.
 
 ## External Dependencies
 - **Firebase**: Authentication, Firestore Database.

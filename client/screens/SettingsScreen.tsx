@@ -511,6 +511,16 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <ThemedText type="small" style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+            LEGAL
+          </ThemedText>
+          <View style={styles.settingsList}>
+            {renderSettingItem('file-text', 'Terms of Use', undefined, () => navigation.navigate('Legal', { type: 'terms' }))}
+            {renderSettingItem('shield', 'Privacy Policy', undefined, () => navigation.navigate('Legal', { type: 'privacy' }))}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="small" style={[styles.sectionTitle, { color: theme.textSecondary }]}>
             ABOUT
           </ThemedText>
           <View style={styles.settingsList}>

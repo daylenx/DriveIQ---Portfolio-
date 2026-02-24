@@ -11,6 +11,7 @@ import UsageIntentScreen from "@/screens/UsageIntentScreen";
 import PricingScreen from "@/screens/PricingScreen";
 import FamilyManagementScreen from "@/screens/FamilyManagementScreen";
 import FleetDashboardScreen from "@/screens/FleetDashboardScreen";
+import LegalScreen from "@/screens/LegalScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 import { useAuth } from "@/context/AuthContext";
 import { ActivityIndicator, View } from "react-native";
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   VerifyEmail: undefined;
   UsageIntent: undefined;
   Pricing: undefined;
+  Legal: { type: 'terms' | 'privacy' };
   FamilyManagement: undefined;
   FleetDashboard: undefined;
   AddVehicle: { vehicleId?: string } | undefined;
@@ -77,6 +79,14 @@ export default function RootStackNavigator() {
                 presentation: "modal",
                 headerTitle: "Plans",
               }}
+            />
+            <Stack.Screen
+              name="Legal"
+              component={LegalScreen}
+              options={({ route }) => ({
+                presentation: "modal",
+                headerTitle: route.params?.type === 'terms' ? 'Terms of Use' : 'Privacy Policy',
+              })}
             />
             <Stack.Screen
               name="FamilyManagement"

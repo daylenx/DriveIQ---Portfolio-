@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Platform, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Platform, ActivityIndicator, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -69,6 +69,11 @@ function PlanCard({ plan, isCurrentPlan, onSelect, storePrice, isPaywallActive, 
       <ThemedText type="h2" style={styles.price}>
         {displayPrice}
       </ThemedText>
+      {plan.isMonthly ? (
+        <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: -Spacing.xs }}>
+          Billed monthly. Auto-renews until canceled.
+        </ThemedText>
+      ) : null}
 
       <View style={styles.features}>
         {plan.features.map((feature, index) => (
@@ -323,6 +328,25 @@ export default function PricingScreen() {
           </Pressable>
         ) : null}
 
+        <View style={styles.legalSection}>
+          <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', lineHeight: 18 }}>
+            Subscriptions are billed monthly through Apple In-App Purchases. Payment is charged to your Apple ID account at confirmation of purchase. Subscriptions automatically renew unless canceled at least 24 hours before the end of the current billing period.
+          </ThemedText>
+          <View style={styles.legalLinks}>
+            <Pressable onPress={() => (navigation as any).navigate('Legal', { type: 'terms' })}>
+              <ThemedText type="small" style={{ color: theme.primary }}>
+                Terms of Use (EULA)
+              </ThemedText>
+            </Pressable>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>|</ThemedText>
+            <Pressable onPress={() => (navigation as any).navigate('Legal', { type: 'privacy' })}>
+              <ThemedText type="small" style={{ color: theme.primary }}>
+                Privacy Policy
+              </ThemedText>
+            </Pressable>
+          </View>
+        </View>
+
         {DEV_PREVIEW_PAYWALL && !PAYWALLS_ENABLED ? (
           <View style={[styles.devNote, { backgroundColor: theme.backgroundSecondary }]}>
             <Feather name="info" size={16} color={theme.textSecondary} />
@@ -508,5 +532,15 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
+  },
+  legalSection: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+  },
+  legalLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
 });
