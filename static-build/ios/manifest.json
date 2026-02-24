@@ -1,11 +1,11 @@
 {
-  "id": "462da6ac-5cca-48f1-a8e1-532dedbba00a",
-  "createdAt": "2026-02-24T06:07:11.371Z",
+  "id": "96775c1f-3b6f-41f3-acb1-1d8d2e889e83",
+  "createdAt": "2026-02-24T06:19:05.255Z",
   "runtimeVersion": "exposdk:54.0.0",
   "launchAsset": {
-    "key": "bundle-1771913231371-6406",
+    "key": "bundle-1771913945255-7179",
     "contentType": "application/javascript",
-    "url": "https://57b67295-c173-4453-ab7a-b85c9f187cc7-00-xb51caloupia.worf.replit.dev/1771913231371-6406/_expo/static/js/ios/bundle.js"
+    "url": "https://57b67295-c173-4453-ab7a-b85c9f187cc7-00-xb51caloupia.worf.replit.dev/1771913945255-7179/_expo/static/js/ios/bundle.js"
   },
   "assets": [],
   "metadata": {},
