@@ -7,4 +7,4 @@
 
 export const PAYWALLS_ENABLED = true;
 
-export const DEV_PREVIEW_PAYWALL = true;
+export const DEV_PREVIEW_PAYWALL = false;
