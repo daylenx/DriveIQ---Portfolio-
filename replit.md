@@ -26,6 +26,7 @@ DriveIQ is a cross-platform mobile application built with Expo React Native for 
     - **Reminder System**: Gentle odometer reminder banner after 14 days without update.
     - **Cost Analytics**: Cost Summary Card for Pro users, showing spending breakdown.
     - **Multi-user UI**: Adapted screens for family and fleet management, including role-based access.
+    - **Responsive Web Layout**: `useResponsive` hook (`client/hooks/useResponsive.ts`) provides breakpoints (mobile <768, tablet 768-1024, desktop >1024). All screens use `contentMaxWidth` centering and multi-column grids on desktop via `isWide` flag. FlatLists use `key` prop for dynamic `numColumns`. Auth screen caps at 480px width on desktop.
 
 ### Backend
 - **Framework**: Express.js with TypeScript
