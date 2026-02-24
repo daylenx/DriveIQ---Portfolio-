@@ -258,28 +258,42 @@ export default function DashboardScreen() {
               </Card>
             ) : null}
 
-            {activeVehicle ? (
-              <Card style={styles.vehicleCard}>
-                <View style={styles.vehicleInfo}>
-                  <View style={[styles.vehicleIcon, { backgroundColor: theme.primary }]}>
-                    <Feather name="truck" size={20} color="#FFFFFF" />
-                  </View>
-                  <View style={styles.vehicleText}>
-                    <ThemedText type="body" style={{ fontWeight: '600' }}>
-                      {activeVehicle.nickname || `${activeVehicle.year} ${activeVehicle.make} ${activeVehicle.model}`}
-                    </ThemedText>
-                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                      {formatMiles(activeVehicle.currentOdometer)} miles
-                    </ThemedText>
-                  </View>
-                  <Pressable
-                    onPress={() => navigation.navigate('UpdateOdometer', { vehicleId: activeVehicle.id })}
-                    style={[styles.odometerButton, { backgroundColor: theme.backgroundDefault }]}
-                  >
-                    <Feather name="edit-2" size={16} color={theme.primary} />
-                  </Pressable>
-                </View>
-              </Card>
+            {vehicles.length > 0 ? (
+              <View style={styles.vehiclesSection}>
+                <ThemedText type="h4" style={styles.vehiclesSectionTitle}>
+                  Your Vehicles ({vehicles.length})
+                </ThemedText>
+                {vehicles.map((v) => {
+                  const unit = v.odometerUnit === 'km' ? 'km' : 'mi';
+                  return (
+                    <Card key={v.id} style={styles.vehicleCard}>
+                      <View style={styles.vehicleInfo}>
+                        <View style={[styles.vehicleIcon, { backgroundColor: theme.primary }]}>
+                          <Feather
+                            name={v.vehicleType === 'semi' || v.vehicleType === 'pickup' ? 'truck' : 'navigation'}
+                            size={20}
+                            color="#FFFFFF"
+                          />
+                        </View>
+                        <View style={styles.vehicleText}>
+                          <ThemedText type="body" style={{ fontWeight: '600' }}>
+                            {v.nickname || `${v.year} ${v.make} ${v.model}`}
+                          </ThemedText>
+                          <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                            {formatMiles(v.currentOdometer)} {unit}
+                          </ThemedText>
+                        </View>
+                        <Pressable
+                          onPress={() => navigation.navigate('UpdateOdometer', { vehicleId: v.id })}
+                          style={[styles.odometerButton, { backgroundColor: theme.backgroundDefault }]}
+                        >
+                          <Feather name="edit-2" size={16} color={theme.primary} />
+                        </Pressable>
+                      </View>
+                    </Card>
+                  );
+                })}
+              </View>
             ) : null}
             {renderSection('Overdue', overdueTasks, colors.danger)}
             {renderSection('Due Soon', dueSoonTasks, colors.warning)}
@@ -314,8 +328,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
   },
+  vehiclesSection: {
+    marginBottom: Spacing.md,
+  },
+  vehiclesSectionTitle: {
+    marginBottom: Spacing.sm,
+  },
   vehicleCard: {
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.sm,
   },
   vehicleInfo: {
     flexDirection: 'row',
