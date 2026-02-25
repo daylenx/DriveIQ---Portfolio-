@@ -226,6 +226,12 @@ export default function PricingScreen() {
       await updatePlan(planId);
       setPaywallPlan(null);
       navigation.goBack();
+    } else {
+      setPaywallPlan(null);
+      crossPlatformAlert(
+        'Subscribe on iOS',
+        'Subscriptions are managed through the DriveIQ iOS app. Please open DriveIQ on your iPhone or iPad to subscribe to this plan.'
+      );
     }
   };
 
@@ -452,7 +458,11 @@ export default function PricingScreen() {
                   disabled={isPurchasing}
                 >
                   <ThemedText type="body" style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>
-                    {isPurchasing ? 'Processing...' : `Subscribe for ${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}`}
+                    {isPurchasing ? 'Processing...' : (
+                      isPaywallsActive 
+                        ? `Subscribe for ${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}`
+                        : `Subscribe for ${PLANS[paywallPlan].priceCopy}`
+                    )}
                   </ThemedText>
                 </Pressable>
 
