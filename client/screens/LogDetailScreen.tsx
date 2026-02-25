@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert, Image, TextInput } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Image, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import { useData } from '@/context/DataContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 import { formatDate, formatCurrency } from '@/lib/storage';
 import { LogsStackParamList } from '@/navigation/LogsStackNavigator';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type RouteProps = RouteProp<LogsStackParamList, 'LogDetail'>;
 type NavProp = NativeStackNavigationProp<LogsStackParamList>;
@@ -51,7 +52,7 @@ export default function LogDetailScreen() {
   const handleSaveCost = async () => {
     const parsed = parseFloat(costInput.replace(/[$,]/g, ''));
     if (isNaN(parsed) || parsed < 0) {
-      Alert.alert('Invalid Cost', 'Please enter a valid dollar amount.');
+      crossPlatformAlert('Invalid Cost', 'Please enter a valid dollar amount.');
       return;
     }
     setSaving(true);
@@ -59,7 +60,7 @@ export default function LogDetailScreen() {
       await updateServiceLog(log.id, { cost: parsed });
       setEditingCost(false);
     } catch (e) {
-      Alert.alert('Error', 'Failed to update cost.');
+      crossPlatformAlert('Error', 'Failed to update cost.');
     }
     setSaving(false);
   };
@@ -75,13 +76,13 @@ export default function LogDetailScreen() {
       await updateServiceLog(log.id, { notes: notesInput.trim() || undefined });
       setEditingNotes(false);
     } catch (e) {
-      Alert.alert('Error', 'Failed to update notes.');
+      crossPlatformAlert('Error', 'Failed to update notes.');
     }
     setSaving(false);
   };
 
   const handleDelete = () => {
-    Alert.alert(
+    crossPlatformAlert(
       'Delete Service Log',
       'Are you sure you want to delete this service record?',
       [

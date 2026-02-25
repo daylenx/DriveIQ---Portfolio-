@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { VehiclesStackParamList } from '@/navigation/VehiclesStackNavigator';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { formatMiles } from '@/lib/storage';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type RouteProps = RouteProp<VehiclesStackParamList, 'VehicleDetail'>;
 type StackNavProp = NativeStackNavigationProp<VehiclesStackParamList>;
@@ -45,7 +46,7 @@ export default function VehicleDetailScreen() {
   }
 
   const handleDelete = () => {
-    Alert.alert(
+    crossPlatformAlert(
       'Delete Vehicle',
       `Are you sure you want to delete ${vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}`}? This will also delete all maintenance records.`,
       [

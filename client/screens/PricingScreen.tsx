@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, Platform, ActivityIndicator, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Modal, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { Spacing, BorderRadius } from '@/constants/theme';
 import { PLANS, PlanId, Plan, AccountType } from '@/constants/plans';
 import { DEV_PREVIEW_PAYWALL, PAYWALLS_ENABLED } from '@/constants/featureFlags';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 interface PlanCardProps {
   plan: Plan;
@@ -147,7 +148,7 @@ export default function PricingScreen() {
     if (planId === currentPlanId) return;
 
     if (planId === 'free') {
-      Alert.alert(
+      crossPlatformAlert(
         'Downgrade to Free',
         'Your current subscription features will remain active until the end of your billing period. You can manage your subscription in your device Settings.',
         [{ text: 'OK' }]
@@ -159,7 +160,7 @@ export default function PricingScreen() {
       const packages = getPackagesForPlan(planId);
       
       if (packages.length === 0) {
-        Alert.alert('Not Available', 'This plan is not available for purchase at this time. Please check back later.');
+        crossPlatformAlert('Not Available', 'This plan is not available for purchase at this time. Please check back later.');
         return;
       }
 
@@ -176,7 +177,7 @@ export default function PricingScreen() {
       setIsPurchasing(false);
 
       if (success) {
-        Alert.alert('Subscribed', `You're now on the ${PLANS[planId].name} plan. Enjoy your new features!`);
+        crossPlatformAlert('Subscribed', `You're now on the ${PLANS[planId].name} plan. Enjoy your new features!`);
         navigation.goBack();
       }
     } else if (DEV_PREVIEW_PAYWALL) {
@@ -191,7 +192,7 @@ export default function PricingScreen() {
       const currentIsFleet = accountType === 'fleet';
       const newIsFleet = PLANS[planId].accountType === 'fleet';
       if (currentIsFleet && !newIsFleet && fleet) {
-        Alert.alert(
+        crossPlatformAlert(
           'Switch to Personal Plan',
           'Switching from a fleet plan will remove your fleet management features. Your fleet data will be preserved but you will no longer have access to fleet tools.',
           [
@@ -222,7 +223,7 @@ export default function PricingScreen() {
 
   const handleCreateFleet = async () => {
     if (!fleetName.trim()) {
-      Alert.alert('Fleet Name Required', 'Please enter a name for your fleet or company.');
+      crossPlatformAlert('Fleet Name Required', 'Please enter a name for your fleet or company.');
       return;
     }
     
@@ -253,7 +254,7 @@ export default function PricingScreen() {
       setPendingFleetPlan(null);
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Error', 'Failed to create fleet. Please try again.');
+      crossPlatformAlert('Error', 'Failed to create fleet. Please try again.');
       setShowFleetNameModal(false);
       setFleetName('');
       setPendingFleetPlan(null);

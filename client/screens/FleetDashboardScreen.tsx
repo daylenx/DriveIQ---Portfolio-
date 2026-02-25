@@ -38,7 +38,7 @@
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, FlatList, Alert, Linking, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, FlatList, Linking, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { Feather } from '@expo/vector-icons';
@@ -53,6 +53,7 @@ import { Vehicle, ServiceLog, FleetMember, DashboardTask } from '@/types';
 import { getFleetRoleLabel } from '@/constants/plans';
 import { getApiUrl } from '@/lib/query-client';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type TabId = 'overview' | 'vehicles' | 'drivers' | 'logs' | 'costs' | 'reminders';
 
@@ -168,7 +169,7 @@ export default function FleetDashboardScreen() {
       const result = await response.json();
 
       if (result.success && result.url) {
-        Alert.alert(
+        crossPlatformAlert(
           'Export Complete',
           'Your fleet data has been exported to Google Sheets.',
           [
@@ -180,7 +181,7 @@ export default function FleetDashboardScreen() {
         throw new Error(result.error || 'Export failed');
       }
     } catch (error: any) {
-      Alert.alert('Export Failed', error.message || 'Could not export to Google Sheets. Please try again.');
+      crossPlatformAlert('Export Failed', error.message || 'Could not export to Google Sheets. Please try again.');
     } finally {
       setIsExporting(false);
     }

@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect } from 'react';
-import { View, StyleSheet, Pressable, Alert, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight, HeaderButton } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { OdometerUnit } from '@/types';
 import { convertOdometer, getUnitLabel } from '@/lib/units';
 import { formatMiles } from '@/lib/storage';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type RouteProps = RouteProp<RootStackParamList, 'VehicleSettings'>;
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -77,7 +78,7 @@ export default function VehicleSettingsModal() {
   const handleSave = async () => {
     if (!isUnitChanged) return;
 
-    Alert.alert(
+    crossPlatformAlert(
       'Convert Odometer Readings',
       `This will convert your odometer from ${getUnitLabel(currentUnit)} to ${getUnitLabel(selectedUnit)}.\n\nCurrent: ${formatMiles(vehicle.currentOdometer)} ${currentUnit}\nNew: ${formatMiles(convertedOdometer)} ${selectedUnit}\n\nMaintenance intervals will also be adjusted.`,
       [
@@ -124,7 +125,7 @@ export default function VehicleSettingsModal() {
       navigation.goBack();
     } catch (error: any) {
       console.error('Failed to update vehicle unit:', error);
-      Alert.alert('Error', error?.message || 'Failed to update vehicle settings');
+      crossPlatformAlert('Error', error?.message || 'Failed to update vehicle settings');
     } finally {
       setIsLoading(false);
     }

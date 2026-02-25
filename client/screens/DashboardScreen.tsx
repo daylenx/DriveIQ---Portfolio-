@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, FlatList, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -18,6 +18,7 @@ import { DashboardTask } from '@/types';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { formatMiles } from '@/lib/storage';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -39,12 +40,12 @@ export default function DashboardScreen() {
     setIsResendingVerification(true);
     try {
       await resendVerificationEmail();
-      Alert.alert('Email Sent', 'A verification email has been sent. Please check your inbox.');
+      crossPlatformAlert('Email Sent', 'A verification email has been sent. Please check your inbox.');
     } catch (error: any) {
       if (error?.code === 'auth/too-many-requests') {
-        Alert.alert('Too Many Requests', 'Please wait a few minutes before requesting another email.');
+        crossPlatformAlert('Too Many Requests', 'Please wait a few minutes before requesting another email.');
       } else {
-        Alert.alert('Error', 'Failed to send verification email. Please try again.');
+        crossPlatformAlert('Error', 'Failed to send verification email. Please try again.');
       }
     } finally {
       setIsResendingVerification(false);

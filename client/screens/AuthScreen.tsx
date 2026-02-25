@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Alert, Platform } from 'react-native';
+import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Image, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Feather } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
@@ -34,12 +35,12 @@ export default function AuthScreen() {
 
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      crossPlatformAlert('Error', 'Please fill in all required fields');
       return;
     }
     
     if (!isLogin && !displayName.trim()) {
-      Alert.alert('Error', 'Please enter your name');
+      crossPlatformAlert('Error', 'Please enter your name');
       return;
     }
 
@@ -72,7 +73,7 @@ export default function AuthScreen() {
       } else if (error?.message) {
         message = error.message;
       }
-      Alert.alert('Error', message);
+      crossPlatformAlert('Error', message);
     } finally {
       setIsLoading(false);
     }
@@ -88,16 +89,16 @@ export default function AuthScreen() {
       }
       console.error('Apple Sign-In error:', error);
       if (error?.code === 'auth/account-exists-with-different-credential') {
-        Alert.alert('Account Already Exists', error.message || 'An account with this email already exists using a different sign-in method.');
+        crossPlatformAlert('Account Already Exists', error.message || 'An account with this email already exists using a different sign-in method.');
       } else {
         const errorMessage = error?.message || '';
         if (errorMessage.includes('unknown reason') || errorMessage.includes('authorization attempt failed')) {
-          Alert.alert(
+          crossPlatformAlert(
             'Apple Sign-In Unavailable',
             'Apple Sign-In requires a production app build. Please use email/password sign-in for now, or test on a published app.'
           );
         } else {
-          Alert.alert('Error', 'Failed to sign in with Apple. Please try again.');
+          crossPlatformAlert('Error', 'Failed to sign in with Apple. Please try again.');
         }
       }
     } finally {
@@ -107,13 +108,13 @@ export default function AuthScreen() {
 
   const handleForgotPassword = async () => {
     if (!email.trim()) {
-      Alert.alert('Enter Email', 'Please enter your email address first, then tap Forgot Password.');
+      crossPlatformAlert('Enter Email', 'Please enter your email address first, then tap Forgot Password.');
       return;
     }
 
     try {
       await resetPassword(email.trim());
-      Alert.alert('Email Sent', 'Check your email for a link to reset your password.');
+      crossPlatformAlert('Email Sent', 'Check your email for a link to reset your password.');
     } catch (error: any) {
       let message = 'Failed to send reset email. Please try again.';
       if (error?.code === 'auth/user-not-found') {
@@ -121,7 +122,7 @@ export default function AuthScreen() {
       } else if (error?.code === 'auth/invalid-email') {
         message = 'Please enter a valid email address.';
       }
-      Alert.alert('Error', message);
+      crossPlatformAlert('Error', message);
     }
   };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ActivityIndicator, Alert, AppState, AppStateStatus } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, AppState, AppStateStatus } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '@/components/ThemedText';
@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { Pressable } from 'react-native';
+import { crossPlatformAlert } from '@/utils/alert';
 
 export default function VerifyEmailScreen() {
   const insets = useSafeAreaInsets();
@@ -31,10 +32,10 @@ export default function VerifyEmailScreen() {
     try {
       const verified = await checkEmailVerified();
       if (!verified) {
-        Alert.alert('Not Yet Verified', 'Please check your email and tap the verification link, then try again.');
+        crossPlatformAlert('Not Yet Verified', 'Please check your email and tap the verification link, then try again.');
       }
     } catch {
-      Alert.alert('Error', 'Could not check verification status. Please try again.');
+      crossPlatformAlert('Error', 'Could not check verification status. Please try again.');
     } finally {
       setIsChecking(false);
     }
@@ -55,12 +56,12 @@ export default function VerifyEmailScreen() {
     try {
       await resendVerificationEmail();
       setCooldown(60);
-      Alert.alert('Email Sent', 'A new verification email has been sent. Please check your inbox.');
+      crossPlatformAlert('Email Sent', 'A new verification email has been sent. Please check your inbox.');
     } catch (error: any) {
       if (error?.code === 'auth/too-many-requests') {
-        Alert.alert('Too Many Requests', 'Please wait a few minutes before requesting another email.');
+        crossPlatformAlert('Too Many Requests', 'Please wait a few minutes before requesting another email.');
       } else {
-        Alert.alert('Error', 'Failed to send verification email. Please try again.');
+        crossPlatformAlert('Error', 'Failed to send verification email. Please try again.');
       }
     } finally {
       setIsResending(false);

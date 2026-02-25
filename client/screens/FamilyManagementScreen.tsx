@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import { Spacing, BorderRadius } from '@/constants/theme';
 import { getFleetRoleLabel, getOwnerLabel } from '@/constants/plans';
 import { PermissionLevel, FamilyMember, FleetMember, FleetRole } from '@/types';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 export default function FamilyManagementScreen() {
   const navigation = useNavigation();
@@ -69,7 +70,7 @@ export default function FamilyManagementScreen() {
 
   const handleInvite = async () => {
     if (!email.trim()) {
-      Alert.alert('Error', 'Please enter an email address');
+      crossPlatformAlert('Error', 'Please enter an email address');
       return;
     }
 
@@ -80,18 +81,18 @@ export default function FamilyManagementScreen() {
       } else {
         await familyInviteMember(email.trim(), permission, vehicles.map(v => v.id));
       }
-      Alert.alert('Success', `Invitation sent to ${email}`);
+      crossPlatformAlert('Success', `Invitation sent to ${email}`);
       setEmail('');
       setShowInviteForm(false);
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to send invitation');
+      crossPlatformAlert('Error', error.message || 'Failed to send invitation');
     } finally {
       setIsInviting(false);
     }
   };
 
   const handleRemoveFamilyMember = (member: FamilyMember) => {
-    Alert.alert(
+    crossPlatformAlert(
       'Remove Member',
       `Are you sure you want to remove ${member.memberDisplayName} from your account?`,
       [
@@ -103,7 +104,7 @@ export default function FamilyManagementScreen() {
             try {
               await familyRemoveMember(member.memberId);
             } catch (error: any) {
-              Alert.alert('Error', error.message || 'Failed to remove member');
+              crossPlatformAlert('Error', error.message || 'Failed to remove member');
             }
           },
         },
@@ -112,7 +113,7 @@ export default function FamilyManagementScreen() {
   };
 
   const handleRemoveFleetMember = (member: FleetMember) => {
-    Alert.alert(
+    crossPlatformAlert(
       'Remove Member',
       `Are you sure you want to remove this member from your fleet?`,
       [
@@ -124,7 +125,7 @@ export default function FamilyManagementScreen() {
             try {
               await fleetRemoveMember(member.userId);
             } catch (error: any) {
-              Alert.alert('Error', error.message || 'Failed to remove member');
+              crossPlatformAlert('Error', error.message || 'Failed to remove member');
             }
           },
         },
@@ -137,7 +138,7 @@ export default function FamilyManagementScreen() {
     try {
       await updateMemberPermission(member.memberId, newPermission);
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to update permission');
+      crossPlatformAlert('Error', error.message || 'Failed to update permission');
     }
   };
 
@@ -149,7 +150,7 @@ export default function FamilyManagementScreen() {
         await familyCancelInvite(inviteId);
       }
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to cancel invitation');
+      crossPlatformAlert('Error', error.message || 'Failed to cancel invitation');
     }
   };
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert, Switch, Modal, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Switch, Modal, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -13,6 +13,7 @@ import { useData } from '@/context/DataContext';
 import { useFleet } from '@/context/FleetContext';
 import { Spacing, BorderRadius, Colors, ThemeMode } from '@/constants/theme';
 import { PLANS, planSupportsMultiUser, getFleetRoleLabel, getOwnerLabel } from '@/constants/plans';
+import { crossPlatformAlert } from '@/utils/alert';
 import { DEV_PREVIEW_PAYWALL } from '@/constants/featureFlags';
 import { getApiUrl } from '@/lib/query-client';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
 
   const handleCreateFleet = async () => {
     if (!fleetName.trim()) {
-      Alert.alert('Fleet Name Required', 'Please enter a name for your fleet or company.');
+      crossPlatformAlert('Fleet Name Required', 'Please enter a name for your fleet or company.');
       return;
     }
     
@@ -61,9 +62,9 @@ export default function SettingsScreen() {
     try {
       await createFleet(fleetName.trim());
       handleDismissFleetModal();
-      Alert.alert('Fleet Created', 'Your fleet has been created successfully. You can now add vehicles and invite team members.');
+      crossPlatformAlert('Fleet Created', 'Your fleet has been created successfully. You can now add vehicles and invite team members.');
     } catch (error) {
-      Alert.alert('Error', 'Failed to create fleet. Please try again.');
+      crossPlatformAlert('Error', 'Failed to create fleet. Please try again.');
       handleDismissFleetModal();
     } finally {
       setIsCreatingFleet(false);
@@ -71,7 +72,7 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert(
+    crossPlatformAlert(
       'Sign Out',
       'Are you sure you want to sign out?',
       [
@@ -85,7 +86,7 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
+    crossPlatformAlert(
       'Delete Account',
       'Are you sure you want to delete your account? This will permanently delete all your data including vehicles, maintenance records, and service logs.',
       [
@@ -100,7 +101,7 @@ export default function SettingsScreen() {
   };
 
   const handleResetToFree = () => {
-    Alert.alert(
+    crossPlatformAlert(
       'Reset to Free Plan',
       'This will reset your account to the Free plan with 1 vehicle limit. This is a dev-only feature.',
       [
@@ -124,7 +125,7 @@ export default function SettingsScreen() {
     });
     
     if (dueSoonTasks.length === 0) {
-      Alert.alert('No Reminders to Sync', 'You have no upcoming maintenance tasks within the next 30 days to add to your calendar.');
+      crossPlatformAlert('No Reminders to Sync', 'You have no upcoming maintenance tasks within the next 30 days to add to your calendar.');
       return;
     }
     
@@ -155,13 +156,13 @@ export default function SettingsScreen() {
         throw new Error(result.error || 'Failed to sync reminders');
       }
       
-      Alert.alert(
+      crossPlatformAlert(
         'Calendar Synced', 
         `Successfully added ${result.created} maintenance reminder${result.created !== 1 ? 's' : ''} to your Google Calendar.`
       );
     } catch (error: any) {
       console.error('Error syncing to calendar:', error);
-      Alert.alert('Sync Failed', error.message || 'Could not sync reminders to Google Calendar. Please try again.');
+      crossPlatformAlert('Sync Failed', error.message || 'Could not sync reminders to Google Calendar. Please try again.');
     } finally {
       setIsSyncingCalendar(false);
     }

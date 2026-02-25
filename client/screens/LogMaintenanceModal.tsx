@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TextInput, Pressable, Alert, ActivityIndicator, Platform, Modal } from 'react-native';
+import { View, StyleSheet, TextInput, Pressable, ActivityIndicator, Platform, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -16,6 +16,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { MaintenanceTask } from '@/types';
 import { formatDate, formatMiles } from '@/lib/storage';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type LogMaintenanceParams = { task?: MaintenanceTask };
 type RouteProps = RouteProp<{ LogMaintenance: LogMaintenanceParams }, 'LogMaintenance'>;
@@ -79,13 +80,13 @@ export default function LogMaintenanceModal() {
 
   const handleSave = async () => {
     if (!isValid || !selectedTask) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      crossPlatformAlert('Error', 'Please fill in all required fields');
       return;
     }
 
     const odometerNum = parseInt(odometer.replace(/,/g, ''), 10);
     if (isNaN(odometerNum) || odometerNum < 0) {
-      Alert.alert('Error', 'Please enter a valid odometer reading');
+      crossPlatformAlert('Error', 'Please enter a valid odometer reading');
       return;
     }
 
@@ -108,7 +109,7 @@ export default function LogMaintenanceModal() {
       navigation.goBack();
     } catch (error: any) {
       console.error('Failed to log service:', error);
-      Alert.alert('Error', error?.message || 'Failed to log service');
+      crossPlatformAlert('Error', error?.message || 'Failed to log service');
     } finally {
       setIsLoading(false);
     }
@@ -116,7 +117,7 @@ export default function LogMaintenanceModal() {
 
   const handlePickImage = async () => {
     if (Platform.OS === 'web') {
-      Alert.alert('Not Available', 'Photo capture is available in Expo Go');
+      crossPlatformAlert('Not Available', 'Photo capture is available in Expo Go');
       return;
     }
 
@@ -133,13 +134,13 @@ export default function LogMaintenanceModal() {
 
   const handleTakePhoto = async () => {
     if (Platform.OS === 'web') {
-      Alert.alert('Not Available', 'Photo capture is available in Expo Go');
+      crossPlatformAlert('Not Available', 'Photo capture is available in Expo Go');
       return;
     }
 
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission Required', 'Camera permission is needed to take photos');
+      crossPlatformAlert('Permission Required', 'Camera permission is needed to take photos');
       return;
     }
 

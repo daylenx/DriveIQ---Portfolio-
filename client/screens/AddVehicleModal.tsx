@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TextInput, Alert, ActivityIndicator, Pressable } from 'react-native';
+import { View, StyleSheet, TextInput, ActivityIndicator, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { Spacing, BorderRadius } from '@/constants/theme';
 import { PLANS, VEHICLE_TYPE_LABELS, isVehicleTypeAllowed } from '@/constants/plans';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { VehicleType, OdometerUnit } from '@/types';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type RouteProps = RouteProp<RootStackParamList, 'AddVehicle'>;
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -93,13 +94,13 @@ export default function AddVehicleModal() {
   const handleSave = async () => {
     if (!isValid) {
       if (!isVehicleTypeValid) {
-        Alert.alert(
+        crossPlatformAlert(
           'Vehicle Type Not Available',
           `Semi-trucks are not available on the ${plan.name} plan. Upgrade to Personal Pro or a Fleet plan to add semi-trucks.`
         );
         return;
       }
-      Alert.alert('Error', 'Please fill in all required fields');
+      crossPlatformAlert('Error', 'Please fill in all required fields');
       return;
     }
 
@@ -107,12 +108,12 @@ export default function AddVehicleModal() {
     const odometerNum = parseInt(odometer.replace(/,/g, ''), 10);
 
     if (isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 1) {
-      Alert.alert('Error', 'Please enter a valid year');
+      crossPlatformAlert('Error', 'Please enter a valid year');
       return;
     }
 
     if (isNaN(odometerNum) || odometerNum < 0) {
-      Alert.alert('Error', 'Please enter a valid odometer reading');
+      crossPlatformAlert('Error', 'Please enter a valid odometer reading');
       return;
     }
 
@@ -159,7 +160,7 @@ export default function AddVehicleModal() {
       }
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Error', 'Failed to save vehicle');
+      crossPlatformAlert('Error', 'Failed to save vehicle');
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TextInput, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -16,6 +16,7 @@ import { Spacing, BorderRadius } from '@/constants/theme';
 import { RootStackParamList } from '@/navigation/RootStackNavigator';
 import { formatMiles } from '@/lib/storage';
 import { ODOMETER_JUMP_THRESHOLD } from '@/lib/units';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type RouteProps = RouteProp<RootStackParamList, 'UpdateOdometer'>;
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -75,7 +76,7 @@ export default function UpdateOdometerModal() {
 
   const handleSave = async () => {
     if (!isValid) {
-      Alert.alert('Error', 'Please enter a valid odometer reading');
+      crossPlatformAlert('Error', 'Please enter a valid odometer reading');
       return;
     }
 
@@ -83,7 +84,7 @@ export default function UpdateOdometerModal() {
     const unitLabel = unit === 'mi' ? 'miles' : 'km';
 
     if (newOdometer < vehicle.currentOdometer) {
-      Alert.alert(
+      crossPlatformAlert(
         'Lower Reading Detected',
         `This reading (${formatMiles(newOdometer)} ${unitLabel}) is lower than the current reading (${formatMiles(vehicle.currentOdometer)} ${unitLabel}). This might be a typo. Save anyway?`,
         [
@@ -96,7 +97,7 @@ export default function UpdateOdometerModal() {
 
     const jump = newOdometer - vehicle.currentOdometer;
     if (jump > ODOMETER_JUMP_THRESHOLD) {
-      Alert.alert(
+      crossPlatformAlert(
         'Large Jump Detected',
         `This is a jump of ${formatMiles(jump)} ${unitLabel} since your last update. This might be a typo. Save anyway?`,
         [
@@ -116,7 +117,7 @@ export default function UpdateOdometerModal() {
       await updateOdometer(vehicle.id, newOdometer);
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Error', 'Failed to update odometer');
+      crossPlatformAlert('Error', 'Failed to update odometer');
     } finally {
       setIsLoading(false);
     }

@@ -55,6 +55,7 @@ import { useData } from '@/context/DataContext';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { VehicleType } from '@/types';
 import { useResponsive } from '@/hooks/useResponsive';
+import { crossPlatformAlert } from '@/utils/alert';
 
 type ServiceType = 'tow' | 'mechanic';
 
@@ -127,7 +128,7 @@ export default function SOSScreen() {
         // Only offer Settings redirect if permission was permanently denied
         // and we're not on web (Linking.openSettings doesn't work on web)
         if (!canAskAgain && Platform.OS !== 'web') {
-          Alert.alert(
+          crossPlatformAlert(
             'Location Required',
             'Please enable location access in Settings to find nearby services.',
             [
@@ -225,7 +226,7 @@ export default function SOSScreen() {
       default: `tel:${phone}`,
     });
     Linking.openURL(phoneUrl).catch(() => {
-      Alert.alert('Unable to Call', 'Phone calling is not available on this device.');
+      crossPlatformAlert('Unable to Call', 'Phone calling is not available on this device.');
     });
   }, []);
 
@@ -241,7 +242,7 @@ export default function SOSScreen() {
     if (!userLocation) {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Location Required', 'Please enable location access to share your location.');
+        crossPlatformAlert('Location Required', 'Please enable location access to share your location.');
         return;
       }
 
@@ -256,7 +257,7 @@ export default function SOSScreen() {
         setUserLocation(coords);
         shareLocationWithCoords(coords);
       } catch (error) {
-        Alert.alert('Error', 'Unable to get your location. Please try again.');
+        crossPlatformAlert('Error', 'Unable to get your location. Please try again.');
       }
     } else {
       shareLocationWithCoords(userLocation);
