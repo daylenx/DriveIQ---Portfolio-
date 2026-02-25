@@ -192,6 +192,17 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
+  app.get("/favicon.ico", (_req: Request, res: Response) => {
+    const pngFavicon = path.resolve(process.cwd(), "assets", "images", "favicon.png");
+    if (fs.existsSync(pngFavicon)) {
+      res.setHeader("Content-Type", "image/png");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.sendFile(pngFavicon);
+    } else {
+      res.status(404).end();
+    }
+  });
+
   app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
   app.use(express.static(path.resolve(process.cwd(), "static-build")));
 
