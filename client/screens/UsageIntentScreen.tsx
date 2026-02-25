@@ -75,12 +75,20 @@ const options: IntentOption[] = [
   },
 ];
 
+const REMINDER_OPTIONS = [
+  { days: 3, label: '3 days' },
+  { days: 7, label: '7 days' },
+  { days: 14, label: '14 days' },
+  { days: 21, label: '21 days' },
+];
+
 export default function UsageIntentScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
-  const { setAccountType } = useAuth();
+  const { setAccountType, updateUserSettings } = useAuth();
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
+  const [reminderDays, setReminderDays] = React.useState(14);
 
   const selectedOption = options.find(o => o.id === selectedId);
 
@@ -90,6 +98,7 @@ export default function UsageIntentScreen() {
     setIsLoading(true);
     try {
       await setAccountType(selectedOption.accountType, selectedOption.defaultPlan);
+      await updateUserSettings({ odometerReminderDays: reminderDays, disableOdometerReminders: false });
     } catch (error) {
       console.error('Error setting account type:', error);
     } finally {
@@ -172,6 +181,49 @@ export default function UsageIntentScreen() {
             </ThemedText>
           </View>
         ) : null}
+
+        <View style={styles.reminderSection}>
+          <View style={styles.reminderHeader}>
+            <Feather name="bell" size={18} color={theme.primary} />
+            <ThemedText type="h4">Odometer Reminder</ThemedText>
+          </View>
+          <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            How often should we remind you to update your odometer?
+          </ThemedText>
+          <View style={styles.reminderChips}>
+            {REMINDER_OPTIONS.map((option) => {
+              const isSelected = reminderDays === option.days;
+              return (
+                <Pressable
+                  key={option.days}
+                  onPress={() => setReminderDays(option.days)}
+                  style={[
+                    styles.reminderChip,
+                    {
+                      backgroundColor: isSelected ? theme.primary : theme.backgroundSecondary,
+                      borderWidth: 1,
+                      borderColor: isSelected ? theme.primary : theme.border,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    type="body"
+                    style={{
+                      color: isSelected ? '#FFFFFF' : theme.text,
+                      fontWeight: isSelected ? '600' : '400',
+                      fontSize: 14,
+                    }}
+                  >
+                    {option.label}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <ThemedText type="small" style={{ color: theme.textSecondary, fontStyle: 'italic' }}>
+            You can change this anytime in Settings.
+          </ThemedText>
+        </View>
 
         <View style={styles.footer}>
           <Pressable
@@ -278,6 +330,28 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: BorderRadius.sm,
     marginTop: Spacing.md,
+  },
+  reminderSection: {
+    marginTop: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  reminderHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  reminderChips: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    flexWrap: 'wrap',
+  },
+  reminderChip: {
+    flex: 1,
+    minWidth: 70,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   footer: {
     marginTop: Spacing.lg,
