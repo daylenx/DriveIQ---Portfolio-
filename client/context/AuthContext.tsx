@@ -397,10 +397,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     if (!auth.currentUser) return;
     
-    const updatedUser = { ...user, ...settings };
-    
     skipSnapshotUntilRef.current = Date.now() + 5000;
-    setUser(updatedUser);
+    setUser(prev => prev ? { ...prev, ...settings } : prev);
     
     try {
       await setDoc(doc(db, 'users', auth.currentUser.uid), settings, { merge: true });
