@@ -119,6 +119,7 @@ export default function PricingScreen() {
   const [pendingFleetPlan, setPendingFleetPlan] = useState<PlanId | null>(null);
   const [isCreatingFleet, setIsCreatingFleet] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [paywallPlan, setPaywallPlan] = useState<PlanId | null>(null);
   const { isWide, contentMaxWidth } = useResponsive();
 
   const currentPlanId = user?.plan || 'free';
@@ -144,7 +145,7 @@ export default function PricingScreen() {
     return prices;
   }, [offerings, getPackagesForPlan]);
 
-  const handleSelectPlan = async (planId: PlanId) => {
+  const handleSelectPlan = (planId: PlanId) => {
     if (planId === currentPlanId) return;
 
     if (planId === 'free') {
@@ -155,17 +156,26 @@ export default function PricingScreen() {
       );
       return;
     }
-    
+
+    setPaywallPlan(planId);
+  };
+
+  const handlePaywallConfirm = async () => {
+    if (!paywallPlan) return;
+    const planId = paywallPlan;
+
     if (isPaywallsActive) {
       const packages = getPackagesForPlan(planId);
       
       if (packages.length === 0) {
         crossPlatformAlert('Not Available', 'This plan is not available for purchase at this time. Please check back later.');
+        setPaywallPlan(null);
         return;
       }
 
       if (planId === 'fleet_starter' || planId === 'fleet_pro') {
         if (!fleet) {
+          setPaywallPlan(null);
           setPendingFleetPlan(planId);
           setShowFleetNameModal(true);
           return;
@@ -177,12 +187,14 @@ export default function PricingScreen() {
       setIsPurchasing(false);
 
       if (success) {
+        setPaywallPlan(null);
         crossPlatformAlert('Subscribed', `You're now on the ${PLANS[planId].name} plan. Enjoy your new features!`);
         navigation.goBack();
       }
     } else if (DEV_PREVIEW_PAYWALL) {
       if (planId === 'fleet_starter' || planId === 'fleet_pro') {
         if (!fleet) {
+          setPaywallPlan(null);
           setPendingFleetPlan(planId);
           setShowFleetNameModal(true);
           return;
@@ -202,6 +214,7 @@ export default function PricingScreen() {
               style: 'destructive',
               onPress: async () => {
                 await updatePlan(planId);
+                setPaywallPlan(null);
                 navigation.goBack();
               }
             },
@@ -211,6 +224,7 @@ export default function PricingScreen() {
       }
       
       await updatePlan(planId);
+      setPaywallPlan(null);
       navigation.goBack();
     }
   };
@@ -368,6 +382,90 @@ export default function PricingScreen() {
           </View>
         </View>
       ) : null}
+
+      <Modal
+        visible={paywallPlan !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPaywallPlan(null)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setPaywallPlan(null)}
+        >
+          <Pressable
+            style={[styles.paywallModal, { backgroundColor: theme.backgroundDefault }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {paywallPlan ? (
+              <>
+                <ThemedText type="h3" style={{ textAlign: 'center' }}>
+                  {PLANS[paywallPlan].name}
+                </ThemedText>
+                <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: 'center' }}>
+                  {PLANS[paywallPlan].description}
+                </ThemedText>
+
+                <ThemedText type="h2" style={{ textAlign: 'center', marginVertical: Spacing.sm }}>
+                  {storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}
+                </ThemedText>
+                <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
+                  Billed monthly. Auto-renews until canceled.
+                </ThemedText>
+
+                <View style={[styles.paywallDivider, { backgroundColor: theme.border }]} />
+
+                <View style={styles.paywallFeatures}>
+                  {PLANS[paywallPlan].features.map((feature, index) => (
+                    <View key={index} style={styles.featureRow}>
+                      <Feather name="check" size={16} color={theme.success} />
+                      <ThemedText type="body">{feature}</ThemedText>
+                    </View>
+                  ))}
+                </View>
+
+                <Pressable
+                  style={[styles.paywallButton, { backgroundColor: theme.primary, opacity: isPurchasing ? 0.6 : 1 }]}
+                  onPress={handlePaywallConfirm}
+                  disabled={isPurchasing}
+                >
+                  <ThemedText type="body" style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>
+                    {isPurchasing ? 'Processing...' : `Subscribe - ${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}`}
+                  </ThemedText>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.paywallCancelButton]}
+                  onPress={() => setPaywallPlan(null)}
+                >
+                  <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                    Cancel
+                  </ThemedText>
+                </Pressable>
+
+                <View style={styles.paywallLegal}>
+                  <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', lineHeight: 16 }}>
+                    Payment is charged to your Apple ID account. Subscription automatically renews unless canceled at least 24 hours before the end of the current period.
+                  </ThemedText>
+                  <View style={styles.legalLinks}>
+                    <Pressable onPress={() => { setPaywallPlan(null); (navigation as any).navigate('Legal', { type: 'terms' }); }}>
+                      <ThemedText type="small" style={{ color: theme.primary }}>
+                        Terms of Use
+                      </ThemedText>
+                    </Pressable>
+                    <ThemedText type="small" style={{ color: theme.textSecondary }}>|</ThemedText>
+                    <Pressable onPress={() => { setPaywallPlan(null); (navigation as any).navigate('Legal', { type: 'privacy' }); }}>
+                      <ThemedText type="small" style={{ color: theme.primary }}>
+                        Privacy Policy
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={showFleetNameModal}
@@ -543,5 +641,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
+  },
+  paywallModal: {
+    width: '100%',
+    maxWidth: 420,
+    padding: Spacing.xl,
+    borderRadius: BorderRadius.lg,
+    gap: Spacing.xs,
+  },
+  paywallDivider: {
+    height: 1,
+    width: '100%',
+    marginVertical: Spacing.sm,
+  },
+  paywallFeatures: {
+    gap: Spacing.xs,
+    marginBottom: Spacing.md,
+  },
+  paywallButton: {
+    height: Spacing.buttonHeight,
+    borderRadius: BorderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paywallCancelButton: {
+    height: Spacing.buttonHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paywallLegal: {
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginTop: Spacing.xs,
   },
 });
