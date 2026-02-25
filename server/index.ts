@@ -192,16 +192,28 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
-  app.get("/favicon.ico", (_req: Request, res: Response) => {
-    const pngFavicon = path.resolve(process.cwd(), "assets", "images", "favicon.png");
-    if (fs.existsSync(pngFavicon)) {
-      res.setHeader("Content-Type", "image/png");
-      res.setHeader("Cache-Control", "public, max-age=86400");
-      res.sendFile(pngFavicon);
-    } else {
-      res.status(404).end();
-    }
-  });
+  const faviconFiles: Record<string, { file: string; type: string }> = {
+    "/favicon.ico": { file: "favicon.ico", type: "image/x-icon" },
+    "/favicon-32x32.png": { file: "favicon-32x32.png", type: "image/png" },
+    "/favicon-16x16.png": { file: "favicon-16x16.png", type: "image/png" },
+    "/apple-touch-icon.png": { file: "apple-touch-icon.png", type: "image/png" },
+    "/android-chrome-192x192.png": { file: "android-chrome-192x192.png", type: "image/png" },
+    "/android-chrome-512x512.png": { file: "android-chrome-512x512.png", type: "image/png" },
+    "/site.webmanifest": { file: "site.webmanifest", type: "application/manifest+json" },
+  };
+
+  for (const [route, info] of Object.entries(faviconFiles)) {
+    app.get(route, (_req: Request, res: Response) => {
+      const filePath = path.resolve(process.cwd(), "assets", "images", info.file);
+      if (fs.existsSync(filePath)) {
+        res.setHeader("Content-Type", info.type);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.sendFile(filePath);
+      } else {
+        res.status(404).end();
+      }
+    });
+  }
 
   app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
   app.use(express.static(path.resolve(process.cwd(), "static-build")));
@@ -221,7 +233,17 @@ function configureExpoAndLanding(app: express.Application) {
 
       const webIndexPath = path.join(webDistPath, "index.html");
       if (fs.existsSync(webIndexPath)) {
-        return res.sendFile(webIndexPath);
+        let html = fs.readFileSync(webIndexPath, "utf-8");
+        const faviconTags = `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">`;
+        html = html.replace(
+          /<link rel="icon" href="\/favicon\.ico" \/>/,
+          faviconTags
+        );
+        res.setHeader("Content-Type", "text/html");
+        return res.send(html);
       }
 
       next();
