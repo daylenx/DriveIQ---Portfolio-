@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>DriveIQ Support</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+        color: #1a1a1a;
+        background: #f8fafc;
+        line-height: 1.6;
+      }
+      .header {
+        background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+        color: #fff;
+        padding: 48px 20px;
+        text-align: center;
+      }
+      .header h1 {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .header p {
+        font-size: 16px;
+        opacity: 0.9;
+      }
+      .container {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      .contact-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 32px;
+        margin-bottom: 32px;
+        border: 1px solid #e2e8f0;
+        text-align: center;
+      }
+      .contact-card h2 {
+        font-size: 20px;
+        margin-bottom: 8px;
+      }
+      .contact-card p {
+        color: #64748b;
+        margin-bottom: 20px;
+        font-size: 15px;
+      }
+      .email-link {
+        display: inline-block;
+        background: #2563eb;
+        color: #fff;
+        text-decoration: none;
+        padding: 14px 32px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        transition: background 0.2s;
+      }
+      .email-link:hover {
+        background: #1d4ed8;
+      }
+      .email-address {
+        display: block;
+        margin-top: 12px;
+        color: #64748b;
+        font-size: 14px;
+      }
+      .section {
+        margin-bottom: 32px;
+      }
+      .section h2 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+      .faq-item {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 12px;
+      }
+      .faq-item h3 {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #1e293b;
+      }
+      .faq-item p {
+        font-size: 14px;
+        color: #475569;
+        line-height: 1.7;
+      }
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 500px) {
+        .info-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .info-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 20px;
+      }
+      .info-card h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: #1e293b;
+      }
+      .info-card p {
+        font-size: 13px;
+        color: #475569;
+        line-height: 1.6;
+      }
+      .footer {
+        text-align: center;
+        padding: 24px 20px;
+        color: #94a3b8;
+        font-size: 13px;
+        border-top: 1px solid #e2e8f0;
+      }
+      .footer a {
+        color: #2563eb;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>DriveIQ Support</h1>
+      <p>We're here to help you get the most out of DriveIQ</p>
+    </div>
+
+    <div class="container">
+      <div class="contact-card">
+        <h2>Contact Us</h2>
+        <p>Have a question, issue, or feedback? Reach out and we'll get back to you as soon as possible.</p>
+        <a href="mailto:support@driveiqapp.com" class="email-link">Email Support</a>
+        <span class="email-address">support@driveiqapp.com</span>
+      </div>
+
+      <div class="section">
+        <h2>Frequently Asked Questions</h2>
+
+        <div class="faq-item">
+          <h3>How do I add a vehicle?</h3>
+          <p>Go to the Vehicles tab and tap the "+" button. Enter your vehicle's year, make, model, and current odometer reading. You can also optionally add a VIN number.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>How do I update my odometer?</h3>
+          <p>Open a vehicle from the Vehicles tab, then tap "Update Odometer." Enter your current mileage. DriveIQ uses manual odometer entries only and does not track your location.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>How do maintenance reminders work?</h3>
+          <p>DriveIQ uses a "whichever comes first" system based on both mileage and time intervals. When a maintenance item is due based on either your mileage or the number of days since the last service, it will appear as "Due Soon" or "Overdue" on your dashboard.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>Can I share vehicles with family members?</h3>
+          <p>Yes. The Family Plan allows up to 5 members to share vehicle tracking. The account owner can invite members and assign vehicles to specific people.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>How do I cancel my subscription?</h3>
+          <p>Subscriptions are managed through Apple. On your iPhone, go to Settings, tap your name, then Subscriptions. Find DriveIQ and select Cancel Subscription. Your features remain active until the end of your billing period.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>Does DriveIQ track my location?</h3>
+          <p>No. DriveIQ does not use GPS, location tracking, or motion data. All odometer updates are entered manually. The only time location is used is the optional SOS feature, which requests permission only when you tap "Find Nearby" to locate a tow truck or mechanic.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>What vehicle types are supported?</h3>
+          <p>DriveIQ supports cars, pickup trucks, and semi-trucks/commercial vehicles. Free plan users can track cars and pickups. Pro and Fleet plans include all vehicle types with specialized maintenance schedules.</p>
+        </div>
+
+        <div class="faq-item">
+          <h3>How do I restore my purchases?</h3>
+          <p>Go to Settings, then tap your current plan under Subscription. On the Plans screen, tap "Restore Purchases" at the bottom. This will sync any active subscriptions with your Apple ID.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Troubleshooting</h2>
+        <div class="info-grid">
+          <div class="info-card">
+            <h3>App not loading</h3>
+            <p>Force close the app and reopen it. If the issue persists, make sure you have the latest version installed.</p>
+          </div>
+          <div class="info-card">
+            <h3>Data not syncing</h3>
+            <p>Check your internet connection. DriveIQ requires a network connection to sync your vehicle and maintenance data.</p>
+          </div>
+          <div class="info-card">
+            <h3>Can't sign in</h3>
+            <p>Try resetting your password using the "Forgot Password" link on the sign-in screen. Check your email for the reset link.</p>
+          </div>
+          <div class="info-card">
+            <h3>Missing features</h3>
+            <p>Some features require a paid subscription. Check your current plan in Settings to see what's included.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>DriveIQ &mdash; Vehicle Maintenance Tracking</p>
+      <p style="margin-top: 8px;">
+        <a href="/terms">Terms of Use</a> &nbsp;|&nbsp; <a href="/privacy">Privacy Policy</a>
+      </p>
+    </div>
+  </body>
+</html>

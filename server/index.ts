@@ -165,6 +165,13 @@ function configureExpoAndLanding(app: express.Application) {
   const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
   const appName = getAppName();
 
+  const supportPath = path.resolve(process.cwd(), "server", "templates", "support.html");
+  const supportPage = fs.readFileSync(supportPath, "utf-8");
+  app.get("/support", (_req: Request, res: Response) => {
+    res.setHeader("Content-Type", "text/html");
+    res.send(supportPage);
+  });
+
   const webDistPath = path.resolve(process.cwd(), "dist", "web");
   const hasWebBuild = fs.existsSync(path.join(webDistPath, "index.html"));
 
