@@ -139,11 +139,21 @@ export default function RootStackNavigator() {
           </>
         )
       ) : (
-        <Stack.Screen
-          name="Auth"
-          component={AuthScreen}
-          options={{ headerShown: false }}
-        />
+        <>
+          <Stack.Screen
+            name="Auth"
+            component={AuthScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Legal"
+            component={LegalScreen}
+            options={({ route }) => ({
+              presentation: "modal",
+              headerTitle: route.params?.type === 'terms' ? 'Terms of Use' : 'Privacy Policy',
+            })}
+          />
+        </>
       )}
     </Stack.Navigator>
   );

@@ -11,12 +11,14 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/context/AuthContext';
 import { Spacing, BorderRadius, Colors } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useNavigation } from '@react-navigation/native';
 import { crossPlatformAlert } from '@/utils/alert';
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
   const { isWide } = useResponsive();
+  const navigation = useNavigation<any>();
   const { signIn, signUp, signInWithApple, resetPassword } = useAuth();
   
   const [isLogin, setIsLogin] = useState(true);
@@ -241,6 +243,25 @@ export default function AuthScreen() {
             </ThemedText>
           </Pressable>
         </View>
+
+        <View style={styles.legalLinks}>
+          <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            By continuing, you agree to our
+          </ThemedText>
+          <View style={styles.legalRow}>
+            <Pressable onPress={() => navigation.navigate('Legal', { type: 'terms' })}>
+              <ThemedText type="small" style={{ color: theme.primary }}>
+                Terms of Use
+              </ThemedText>
+            </Pressable>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}> and </ThemedText>
+            <Pressable onPress={() => navigation.navigate('Legal', { type: 'privacy' })}>
+              <ThemedText type="small" style={{ color: theme.primary }}>
+                Privacy Policy
+              </ThemedText>
+            </Pressable>
+          </View>
+        </View>
       </KeyboardAwareScrollViewCompat>
     </ThemedView>
   );
@@ -313,5 +334,17 @@ const styles = StyleSheet.create({
   appleButton: {
     width: '100%',
     height: Spacing.buttonHeight,
+  },
+  legalLinks: {
+    alignItems: 'center',
+    marginTop: Spacing.xl,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.xs,
+  },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
   },
 });
