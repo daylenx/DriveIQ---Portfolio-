@@ -295,7 +295,7 @@ export default function PricingScreen() {
         style={styles.scrollView}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: Spacing.lg, paddingBottom: insets.bottom + Spacing.xl },
+          { paddingTop: Spacing.xl, paddingBottom: insets.bottom + Spacing.xl },
           isWide && { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as any },
         ]}
         showsVerticalScrollIndicator={false}
