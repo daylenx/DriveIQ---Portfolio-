@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Switch, Modal, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Switch, Modal, TextInput, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -46,6 +46,25 @@ export default function SettingsScreen() {
   
   const isFleetPlan = currentPlan === 'fleet_starter' || currentPlan === 'fleet_pro';
   const needsFleetCreation = isFleetPlan && !fleet;
+  const isPaidPlan = currentPlan !== 'free';
+
+  const handleManageSubscription = async () => {
+    if (Platform.OS === 'ios') {
+      try {
+        await Linking.openURL('https://apps.apple.com/account/subscriptions');
+      } catch {
+        crossPlatformAlert(
+          'Manage Subscription',
+          'To manage or cancel your subscription, go to Settings > your name > Subscriptions on your device.'
+        );
+      }
+    } else {
+      crossPlatformAlert(
+        'Manage Subscription',
+        'Your subscription is managed through the App Store. To cancel or change your plan, open Settings > your name > Subscriptions on your iPhone or iPad.'
+      );
+    }
+  };
 
   const handleDismissFleetModal = () => {
     setShowFleetNameModal(false);
@@ -370,6 +389,12 @@ export default function SettingsScreen() {
               `${vehicles.length} of ${vehicleLimit === Infinity ? 'Unlimited' : vehicleLimit} vehicles used`,
               () => navigation.navigate('Pricing')
             )}
+            {isPaidPlan ? renderSettingItem(
+              'settings',
+              'Manage Subscription',
+              'Cancel or change your plan',
+              handleManageSubscription
+            ) : null}
             {needsFleetCreation ? (
               <Pressable
                 onPress={() => setShowFleetNameModal(true)}
