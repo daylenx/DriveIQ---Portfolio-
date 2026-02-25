@@ -393,6 +393,11 @@ export default function PricingScreen() {
           style={styles.modalOverlay}
           onPress={() => setPaywallPlan(null)}
         >
+          <ScrollView
+            style={styles.paywallScrollOuter}
+            contentContainerStyle={styles.paywallScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
           <Pressable
             style={[styles.paywallModal, { backgroundColor: theme.backgroundDefault }]}
             onPress={(e) => e.stopPropagation()}
@@ -406,15 +411,32 @@ export default function PricingScreen() {
                   {PLANS[paywallPlan].description}
                 </ThemedText>
 
-                <ThemedText type="h2" style={{ textAlign: 'center', marginVertical: Spacing.sm }}>
-                  {storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
-                  Billed monthly. Auto-renews until canceled.
-                </ThemedText>
+                <View style={[styles.paywallPriceBox, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}>
+                  <ThemedText type="h2" style={{ textAlign: 'center' }}>
+                    {storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}
+                  </ThemedText>
+                  <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: 'center', fontWeight: '500' }}>
+                    per month
+                  </ThemedText>
+                </View>
+
+                <View style={[styles.paywallDurationBox, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}>
+                  <View style={styles.paywallDurationRow}>
+                    <Feather name="clock" size={16} color={theme.primary} />
+                    <ThemedText type="body" style={{ fontWeight: '600' }}>
+                      Subscription Duration
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                    1 month (renews automatically)
+                  </ThemedText>
+                </View>
 
                 <View style={[styles.paywallDivider, { backgroundColor: theme.border }]} />
 
+                <ThemedText type="body" style={{ fontWeight: '600' }}>
+                  Included each month:
+                </ThemedText>
                 <View style={styles.paywallFeatures}>
                   {PLANS[paywallPlan].features.map((feature, index) => (
                     <View key={index} style={styles.featureRow}>
@@ -430,7 +452,7 @@ export default function PricingScreen() {
                   disabled={isPurchasing}
                 >
                   <ThemedText type="body" style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>
-                    {isPurchasing ? 'Processing...' : `Subscribe - ${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}`}
+                    {isPurchasing ? 'Processing...' : `Subscribe for ${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy}`}
                   </ThemedText>
                 </Pressable>
 
@@ -444,8 +466,9 @@ export default function PricingScreen() {
                 </Pressable>
 
                 <View style={styles.paywallLegal}>
-                  <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', lineHeight: 16 }}>
-                    Payment is charged to your Apple ID account. Subscription automatically renews unless canceled at least 24 hours before the end of the current period.
+                  <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', lineHeight: 18 }}>
+                    {`${storePrices[paywallPlan] || PLANS[paywallPlan].priceCopy} per month. `}
+                    Payment is charged to your Apple ID account at confirmation of purchase. Subscription automatically renews each month unless canceled at least 24 hours before the end of the current billing period. You can manage or cancel your subscription in your Apple ID account settings at any time.
                   </ThemedText>
                   <View style={styles.legalLinks}>
                     <Pressable onPress={() => { setPaywallPlan(null); (navigation as any).navigate('Legal', { type: 'terms' }); }}>
@@ -464,6 +487,7 @@ export default function PricingScreen() {
               </>
             ) : null}
           </Pressable>
+          </ScrollView>
         </Pressable>
       </Modal>
 
@@ -642,12 +666,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  paywallScrollOuter: {
+    flexGrow: 0,
+    maxHeight: '90%',
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+  },
+  paywallScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
   paywallModal: {
     width: '100%',
     maxWidth: 420,
     padding: Spacing.xl,
     borderRadius: BorderRadius.lg,
     gap: Spacing.xs,
+  },
+  paywallPriceBox: {
+    alignItems: 'center',
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    marginTop: Spacing.sm,
+    gap: Spacing.xs,
+  },
+  paywallDurationBox: {
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    gap: Spacing.xs,
+  },
+  paywallDurationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   paywallDivider: {
     height: 1,
