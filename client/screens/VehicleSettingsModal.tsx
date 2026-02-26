@@ -5,8 +5,6 @@ import { useHeaderHeight, HeaderButton } from '@react-navigation/elements';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
-import { doc, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { Card } from '@/components/Card';
@@ -91,37 +89,13 @@ export default function VehicleSettingsModal() {
   const performConversion = async () => {
     setIsLoading(true);
     try {
-      const batch = writeBatch(db);
-
       const updatedVehicle = {
         ...vehicle,
         odometerUnit: selectedUnit,
         currentOdometer: convertedOdometer,
         updatedAt: Date.now(),
       };
-      batch.set(doc(db, 'vehicles', vehicle.id), updatedVehicle);
-
-      const vehicleTasks = maintenanceTasks.filter((t) => t.vehicleId === vehicle.id);
-      for (const task of vehicleTasks) {
-        const updates: Record<string, number | null> = {};
-        if (task.lastServiceOdometer !== null && task.lastServiceOdometer !== undefined) {
-          updates.lastServiceOdometer = convertOdometer(task.lastServiceOdometer, currentUnit, selectedUnit);
-        }
-        if (task.nextDueOdometer !== null && task.nextDueOdometer !== undefined) {
-          updates.nextDueOdometer = convertOdometer(task.nextDueOdometer, currentUnit, selectedUnit);
-        }
-        if (Object.keys(updates).length > 0) {
-          batch.update(doc(db, 'maintenanceTasks', task.id), updates);
-        }
-      }
-
-      const vehicleLogs = serviceLogs.filter((l) => l.vehicleId === vehicle.id);
-      for (const log of vehicleLogs) {
-        const convertedLogOdometer = convertOdometer(log.odometer, currentUnit, selectedUnit);
-        batch.update(doc(db, 'serviceLogs', log.id), { odometer: convertedLogOdometer });
-      }
-
-      await batch.commit();
+      await updateVehicle(updatedVehicle);
       navigation.goBack();
     } catch (error: any) {
       console.error('Failed to update vehicle unit:', error);

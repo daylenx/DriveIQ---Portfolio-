@@ -1,32 +1,11 @@
 /**
- * DataContext.tsx - Core data management layer for DriveIQ
+ * DataContext.tsx - Core data management layer for DriveIQ (Portfolio Demo)
  * 
- * This context manages all vehicle, maintenance task, and service log data.
- * It uses Firestore real-time listeners (onSnapshot) to provide live updates
- * across all connected clients.
- * 
- * FIRESTORE COLLECTIONS:
- * - vehicles: User's registered vehicles with odometer readings
- * - maintenanceTasks: Scheduled maintenance items per vehicle
- * - serviceLogs: Historical record of completed maintenance
- * 
- * FIRESTORE INDEXES:
- * No composite indexes required - all queries filter by userId only.
- * Sorting is done client-side to avoid index complexity.
+ * This is a mock version that uses in-memory state instead of Firestore.
+ * Pre-populated with realistic demo data for portfolio presentation.
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import {
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  query,
-  where,
-  onSnapshot,
-  writeBatch,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { Vehicle, MaintenanceTask, ServiceLog, DashboardTask, Tip, PlanId } from '@/types';
 import { PLANS, getSuggestedUpgrade } from '@/constants/plans';
 import { PAYWALLS_ENABLED, DEV_PREVIEW_PAYWALL } from '@/constants/featureFlags';
@@ -63,12 +42,9 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-/**
- * Selects the "Tip of the Day" based on the current day of year.
- * Uses modulo arithmetic to cycle through all tips annually.
- * This ensures users see different tips each day while providing
- * consistent content across app sessions on the same day.
- */
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
+
 function getTipOfTheDay(): Tip {
   const today = new Date();
   const dayOfYear = Math.floor(
@@ -76,6 +52,281 @@ function getTipOfTheDay(): Tip {
   );
   const tips = Tips as Tip[];
   return tips[dayOfYear % tips.length];
+}
+
+function createDemoVehicles(): Vehicle[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'v-001',
+      userId: 'demo-user-001',
+      nickname: 'Daily Driver',
+      vehicleType: 'car',
+      year: 2021,
+      make: 'Honda',
+      model: 'Civic',
+      currentOdometer: 34250,
+      odometerUnit: 'mi',
+      isActive: true,
+      createdAt: now - 90 * DAY_MS,
+      updatedAt: now - 2 * DAY_MS,
+      lastOdometerUpdate: now - 2 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'v-002',
+      userId: 'demo-user-001',
+      nickname: 'Weekend Warrior',
+      vehicleType: 'pickup',
+      year: 2019,
+      make: 'Toyota',
+      model: 'Tacoma',
+      trim: 'TRD Off-Road',
+      currentOdometer: 52100,
+      odometerUnit: 'mi',
+      isActive: false,
+      createdAt: now - 60 * DAY_MS,
+      updatedAt: now - 5 * DAY_MS,
+      lastOdometerUpdate: now - 5 * DAY_MS,
+      ownerType: 'personal',
+    },
+  ];
+}
+
+function createDemoMaintenanceTasks(): MaintenanceTask[] {
+  const now = Date.now();
+  const tasks: MaintenanceTask[] = [];
+
+  const v1Odometer = 34250;
+  const v2Odometer = 52100;
+
+  const v1Items = defaultMaintenanceLibrary.filter((item) => {
+    if (!item.vehicleTypes) return true;
+    return item.vehicleTypes.includes('car');
+  });
+
+  const v2Items = defaultMaintenanceLibrary.filter((item) => {
+    if (!item.vehicleTypes) return true;
+    return item.vehicleTypes.includes('pickup');
+  });
+
+  const v1Scenarios: Record<string, { lastOdo: number; lastDate: number; baseline: 'confirmed' | 'estimated' }> = {
+    oil_change: { lastOdo: 31500, lastDate: now - 45 * DAY_MS, baseline: 'confirmed' },
+    tire_rotation: { lastOdo: 30000, lastDate: now - 75 * DAY_MS, baseline: 'confirmed' },
+    air_filter: { lastOdo: 20000, lastDate: now - 300 * DAY_MS, baseline: 'confirmed' },
+    cabin_filter: { lastOdo: 20000, lastDate: now - 300 * DAY_MS, baseline: 'confirmed' },
+    brake_pads: { lastOdo: 0, lastDate: now - 90 * DAY_MS, baseline: 'estimated' },
+    wiper_blades: { lastOdo: 28000, lastDate: now - 120 * DAY_MS, baseline: 'confirmed' },
+  };
+
+  const v2Scenarios: Record<string, { lastOdo: number; lastDate: number; baseline: 'confirmed' | 'estimated' }> = {
+    oil_change: { lastOdo: 47500, lastDate: now - 120 * DAY_MS, baseline: 'confirmed' },
+    tire_rotation: { lastOdo: 50000, lastDate: now - 30 * DAY_MS, baseline: 'confirmed' },
+    air_filter: { lastOdo: 45000, lastDate: now - 180 * DAY_MS, baseline: 'confirmed' },
+    brake_pads: { lastOdo: 35000, lastDate: now - 365 * DAY_MS, baseline: 'confirmed' },
+    transfer_case_fluid: { lastOdo: 30000, lastDate: now - 400 * DAY_MS, baseline: 'confirmed' },
+  };
+
+  for (const item of v1Items) {
+    const taskId = `t-v1-${item.typeId}`;
+    const scenario = v1Scenarios[item.typeId];
+
+    let lastServiceOdometer: number | null = null;
+    let lastServiceDate: number | null = null;
+    let nextDueOdometer: number | null;
+    let nextDueDate: number | null;
+    let baselineType: 'confirmed' | 'estimated' = 'estimated';
+
+    if (scenario) {
+      lastServiceOdometer = scenario.lastOdo;
+      lastServiceDate = scenario.lastDate;
+      nextDueOdometer = scenario.lastOdo + item.milesInterval;
+      nextDueDate = scenario.lastDate + item.monthsInterval * MONTH_MS;
+      baselineType = scenario.baseline;
+    } else {
+      nextDueOdometer = v1Odometer + item.milesInterval;
+      nextDueDate = now + item.monthsInterval * MONTH_MS;
+    }
+
+    tasks.push({
+      id: taskId,
+      vehicleId: 'v-001',
+      userId: 'demo-user-001',
+      typeId: item.typeId,
+      name: item.name,
+      category: item.category,
+      description: item.description,
+      milesInterval: item.milesInterval,
+      monthsInterval: item.monthsInterval,
+      lastServiceOdometer,
+      lastServiceDate,
+      nextDueOdometer,
+      nextDueDate,
+      baselineType,
+      createdAt: now - 90 * DAY_MS,
+      updatedAt: now - 2 * DAY_MS,
+      ownerType: 'personal',
+    });
+  }
+
+  for (const item of v2Items) {
+    const taskId = `t-v2-${item.typeId}`;
+    const scenario = v2Scenarios[item.typeId];
+
+    let lastServiceOdometer: number | null = null;
+    let lastServiceDate: number | null = null;
+    let nextDueOdometer: number | null;
+    let nextDueDate: number | null;
+    let baselineType: 'confirmed' | 'estimated' = 'estimated';
+
+    if (scenario) {
+      lastServiceOdometer = scenario.lastOdo;
+      lastServiceDate = scenario.lastDate;
+      nextDueOdometer = scenario.lastOdo + item.milesInterval;
+      nextDueDate = scenario.lastDate + item.monthsInterval * MONTH_MS;
+      baselineType = scenario.baseline;
+    } else {
+      nextDueOdometer = v2Odometer + item.milesInterval;
+      nextDueDate = now + item.monthsInterval * MONTH_MS;
+    }
+
+    tasks.push({
+      id: taskId,
+      vehicleId: 'v-002',
+      userId: 'demo-user-001',
+      typeId: item.typeId,
+      name: item.name,
+      category: item.category,
+      description: item.description,
+      milesInterval: item.milesInterval,
+      monthsInterval: item.monthsInterval,
+      lastServiceOdometer,
+      lastServiceDate,
+      nextDueOdometer,
+      nextDueDate,
+      baselineType,
+      createdAt: now - 60 * DAY_MS,
+      updatedAt: now - 5 * DAY_MS,
+      ownerType: 'personal',
+    });
+  }
+
+  return tasks;
+}
+
+function createDemoServiceLogs(): ServiceLog[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'log-001',
+      vehicleId: 'v-001',
+      userId: 'demo-user-001',
+      taskId: 't-v1-oil_change',
+      taskName: 'Oil Change',
+      category: 'Engine',
+      date: now - 45 * DAY_MS,
+      odometer: 31500,
+      cost: 45.99,
+      notes: 'Full synthetic 0W-20, OEM filter',
+      createdAt: now - 45 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-002',
+      vehicleId: 'v-001',
+      userId: 'demo-user-001',
+      taskId: 't-v1-tire_rotation',
+      taskName: 'Tire Rotation',
+      category: 'Tires',
+      date: now - 75 * DAY_MS,
+      odometer: 30000,
+      cost: 25.00,
+      createdAt: now - 75 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-003',
+      vehicleId: 'v-001',
+      userId: 'demo-user-001',
+      taskId: 't-v1-wiper_blades',
+      taskName: 'Wiper Blades',
+      category: 'Visibility',
+      date: now - 120 * DAY_MS,
+      odometer: 28000,
+      cost: 32.50,
+      notes: 'Replaced front and rear blades',
+      createdAt: now - 120 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-004',
+      vehicleId: 'v-001',
+      userId: 'demo-user-001',
+      taskId: 't-v1-air_filter',
+      taskName: 'Engine Air Filter',
+      category: 'Engine',
+      date: now - 300 * DAY_MS,
+      odometer: 20000,
+      cost: 18.99,
+      createdAt: now - 300 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-005',
+      vehicleId: 'v-002',
+      userId: 'demo-user-001',
+      taskId: 't-v2-oil_change',
+      taskName: 'Oil Change',
+      category: 'Engine',
+      date: now - 120 * DAY_MS,
+      odometer: 47500,
+      cost: 62.50,
+      notes: 'Synthetic blend 5W-30, Mobil 1 filter',
+      createdAt: now - 120 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-006',
+      vehicleId: 'v-002',
+      userId: 'demo-user-001',
+      taskId: 't-v2-tire_rotation',
+      taskName: 'Tire Rotation',
+      category: 'Tires',
+      date: now - 30 * DAY_MS,
+      odometer: 50000,
+      cost: 30.00,
+      notes: 'Rotated and balanced all 4 tires',
+      createdAt: now - 30 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-007',
+      vehicleId: 'v-002',
+      userId: 'demo-user-001',
+      taskId: 't-v2-brake_pads',
+      taskName: 'Brake Pads',
+      category: 'Brakes',
+      date: now - 365 * DAY_MS,
+      odometer: 35000,
+      cost: 189.00,
+      notes: 'Replaced front and rear pads, ceramic',
+      createdAt: now - 365 * DAY_MS,
+      ownerType: 'personal',
+    },
+    {
+      id: 'log-008',
+      vehicleId: 'v-002',
+      userId: 'demo-user-001',
+      taskId: 't-v2-air_filter',
+      taskName: 'Engine Air Filter',
+      category: 'Engine',
+      date: now - 180 * DAY_MS,
+      odometer: 45000,
+      cost: 22.99,
+      createdAt: now - 180 * DAY_MS,
+      ownerType: 'personal',
+    },
+  ];
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -87,19 +338,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [tipOfTheDay] = useState<Tip>(getTipOfTheDay());
 
-  /**
-   * Sets up real-time Firestore listeners for user data.
-   * 
-   * Listeners established for:
-   * 1. Personal vehicles (userId == user.id)
-   * 2. Fleet vehicles (fleetId == user's fleet) - when user is part of a fleet
-   * 3. Personal maintenance tasks
-   * 4. Fleet maintenance tasks - when user is part of a fleet
-   * 5. Personal service logs
-   * 6. Fleet service logs - when user is part of a fleet
-   * 
-   * All listeners automatically clean up on unmount or user/fleet change.
-   */
   useEffect(() => {
     if (!user) {
       setVehicles([]);
@@ -110,192 +348,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setIsLoading(true);
-    const unsubscribers: (() => void)[] = [];
-    
-    let personalVehicles: Vehicle[] = [];
-    let fleetVehicles: Vehicle[] = [];
-    let personalTasks: MaintenanceTask[] = [];
-    let fleetTasks: MaintenanceTask[] = [];
-    let personalLogs: ServiceLog[] = [];
-    let fleetLogs: ServiceLog[] = [];
-    
-    const userFleetId = user.fleetId;
+    const demoVehicles = createDemoVehicles();
+    const demoTasks = createDemoMaintenanceTasks();
+    const demoLogs = createDemoServiceLogs();
 
-    const mergeAndSetVehicles = () => {
-      const allVehicles = [...personalVehicles, ...fleetVehicles];
-      const uniqueVehicles = allVehicles.filter((v, i, arr) => 
-        arr.findIndex(x => x.id === v.id) === i
-      );
-      uniqueVehicles.sort((a, b) => b.createdAt - a.createdAt);
-      setVehicles(uniqueVehicles);
-      
-      getActiveVehicleId().then((activeId) => {
-        if (activeId && uniqueVehicles.some((v) => v.id === activeId)) {
-          setActiveVehicleIdState(activeId);
-        } else if (uniqueVehicles.length > 0) {
-          const firstId = uniqueVehicles[0].id;
-          setActiveVehicleIdState(firstId);
-          setActiveVehicleIdStorage(firstId);
-        }
-      });
-    };
-    
-    const mergeAndSetTasks = () => {
-      const allTasks = [...personalTasks, ...fleetTasks];
-      const uniqueTasks = allTasks.filter((t, i, arr) => 
-        arr.findIndex(x => x.id === t.id) === i
-      );
-      setMaintenanceTasks(uniqueTasks);
-    };
-    
-    const mergeAndSetLogs = () => {
-      const allLogs = [...personalLogs, ...fleetLogs];
-      const uniqueLogs = allLogs.filter((l, i, arr) => 
-        arr.findIndex(x => x.id === l.id) === i
-      );
-      uniqueLogs.sort((a, b) => b.date - a.date);
-      setServiceLogs(uniqueLogs);
-      setIsLoading(false);
-    };
+    setVehicles(demoVehicles);
+    setMaintenanceTasks(demoTasks);
+    setServiceLogs(demoLogs);
 
-    const personalVehiclesQuery = query(
-      collection(db, 'vehicles'),
-      where('userId', '==', user.id)
-    );
-
-    const unsubPersonalVehicles = onSnapshot(personalVehiclesQuery, async (snapshot) => {
-      const vehicleData: Vehicle[] = [];
-      const vehiclesToBackfill: Vehicle[] = [];
-      
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        const vehicleDoc = {
-          ...data,
-          vehicleType: data.vehicleType || 'car',
-        } as Vehicle;
-        
-        if (!vehicleDoc.lastOdometerUpdate) {
-          vehicleDoc.lastOdometerUpdate = vehicleDoc.updatedAt || vehicleDoc.createdAt;
-          vehiclesToBackfill.push(vehicleDoc);
-        }
-        
-        vehicleData.push(vehicleDoc);
-      });
-      
-      personalVehicles = vehicleData;
-      mergeAndSetVehicles();
-      
-      if (vehiclesToBackfill.length > 0) {
-        const batch = writeBatch(db);
-        for (const v of vehiclesToBackfill) {
-          batch.update(doc(db, 'vehicles', v.id), { lastOdometerUpdate: v.lastOdometerUpdate });
-        }
-        batch.commit().catch(console.error);
+    getActiveVehicleId().then((activeId) => {
+      if (activeId && demoVehicles.some((v) => v.id === activeId)) {
+        setActiveVehicleIdState(activeId);
+      } else if (demoVehicles.length > 0) {
+        const firstId = demoVehicles[0].id;
+        setActiveVehicleIdState(firstId);
+        setActiveVehicleIdStorage(firstId);
       }
     });
-    unsubscribers.push(unsubPersonalVehicles);
 
-    if (userFleetId) {
-      const fleetVehiclesQuery = query(
-        collection(db, 'vehicles'),
-        where('fleetId', '==', userFleetId)
-      );
-      
-      const unsubFleetVehicles = onSnapshot(fleetVehiclesQuery, (snapshot) => {
-        const vehicleData: Vehicle[] = [];
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          vehicleData.push({
-            ...data,
-            vehicleType: data.vehicleType || 'car',
-          } as Vehicle);
-        });
-        fleetVehicles = vehicleData;
-        mergeAndSetVehicles();
-      }, (error) => {
-        console.log('Fleet vehicles query not available:', error.message);
-        fleetVehicles = [];
-        mergeAndSetVehicles();
-      });
-      unsubscribers.push(unsubFleetVehicles);
-    }
-
-    const personalTasksQuery = query(
-      collection(db, 'maintenanceTasks'),
-      where('userId', '==', user.id)
-    );
-
-    const unsubPersonalTasks = onSnapshot(personalTasksQuery, (snapshot) => {
-      const taskData: MaintenanceTask[] = [];
-      snapshot.forEach((docItem) => {
-        taskData.push(docItem.data() as MaintenanceTask);
-      });
-      personalTasks = taskData;
-      mergeAndSetTasks();
-    });
-    unsubscribers.push(unsubPersonalTasks);
-
-    if (userFleetId) {
-      const fleetTasksQuery = query(
-        collection(db, 'maintenanceTasks'),
-        where('fleetId', '==', userFleetId)
-      );
-      
-      const unsubFleetTasks = onSnapshot(fleetTasksQuery, (snapshot) => {
-        const taskData: MaintenanceTask[] = [];
-        snapshot.forEach((docItem) => {
-          taskData.push(docItem.data() as MaintenanceTask);
-        });
-        fleetTasks = taskData;
-        mergeAndSetTasks();
-      }, (error) => {
-        console.log('Fleet tasks query not available:', error.message);
-        fleetTasks = [];
-        mergeAndSetTasks();
-      });
-      unsubscribers.push(unsubFleetTasks);
-    }
-
-    const personalLogsQuery = query(
-      collection(db, 'serviceLogs'),
-      where('userId', '==', user.id)
-    );
-
-    const unsubPersonalLogs = onSnapshot(personalLogsQuery, (snapshot) => {
-      const logData: ServiceLog[] = [];
-      snapshot.forEach((docItem) => {
-        logData.push(docItem.data() as ServiceLog);
-      });
-      personalLogs = logData;
-      mergeAndSetLogs();
-    });
-    unsubscribers.push(unsubPersonalLogs);
-
-    if (userFleetId) {
-      const fleetLogsQuery = query(
-        collection(db, 'serviceLogs'),
-        where('fleetId', '==', userFleetId)
-      );
-      
-      const unsubFleetLogs = onSnapshot(fleetLogsQuery, (snapshot) => {
-        const logData: ServiceLog[] = [];
-        snapshot.forEach((docItem) => {
-          logData.push(docItem.data() as ServiceLog);
-        });
-        fleetLogs = logData;
-        mergeAndSetLogs();
-      }, (error) => {
-        console.log('Fleet logs query not available:', error.message);
-        fleetLogs = [];
-        mergeAndSetLogs();
-      });
-      unsubscribers.push(unsubFleetLogs);
-    }
-
-    return () => {
-      unsubscribers.forEach(unsub => unsub());
-    };
+    setIsLoading(false);
   }, [user]);
 
   const activeVehicle = vehicles.find((v) => v.id === activeVehicleId) || null;
@@ -371,17 +442,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [maintenanceTasks, vehicles]);
 
-  /**
-   * Creates a new vehicle with default maintenance schedule.
-   * 
-   * When a vehicle is added, the system automatically creates
-   * maintenance tasks from the default library (MaintenanceDefaults.json).
-   * Initial nextDue values are calculated from the vehicle's current odometer
-   * and the current date, using each task's interval settings.
-   * 
-   * Uses Firestore batch write to ensure atomic creation of
-   * vehicle + all maintenance tasks together.
-   */
   async function addVehicle(vehicleData: Omit<Vehicle, 'id' | 'userId' | 'isActive' | 'createdAt' | 'updatedAt'>): Promise<Vehicle> {
     if (!user) throw new Error('User not authenticated');
 
@@ -404,14 +464,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       ...(effectiveFleetId && { fleetId: effectiveFleetId }),
     };
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'vehicles', vehicleId), vehicle);
-
     const applicableTasks = defaultMaintenanceLibrary.filter((item) => {
       if (!item.vehicleTypes) return true;
       return item.vehicleTypes.includes(vehicleData.vehicleType);
     });
 
+    const newTasks: MaintenanceTask[] = [];
     for (const item of applicableTasks) {
       const taskId = generateId();
       const task: MaintenanceTask = {
@@ -434,10 +492,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         ownerType: effectiveOwnerType,
         ...(effectiveFleetId && { fleetId: effectiveFleetId }),
       };
-      batch.set(doc(db, 'maintenanceTasks', taskId), task);
+      newTasks.push(task);
     }
 
-    await batch.commit();
+    setVehicles((prev) => [vehicle, ...prev]);
+    setMaintenanceTasks((prev) => [...prev, ...newTasks]);
 
     if (!activeVehicleId) {
       setActiveVehicleIdState(vehicleId);
@@ -454,35 +513,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updatedAt: Date.now(),
       lastOdometerUpdate: vehicle.lastOdometerUpdate || existingVehicle?.lastOdometerUpdate || vehicle.createdAt,
     };
-    await setDoc(doc(db, 'vehicles', vehicle.id), updatedVehicle);
+    setVehicles((prev) => prev.map((v) => (v.id === vehicle.id ? updatedVehicle : v)));
   }
 
-  /**
-   * Removes a vehicle and all associated data.
-   * 
-   * Cascading delete removes:
-   * - The vehicle document
-   * - All maintenance tasks for this vehicle
-   * - All service logs for this vehicle
-   * 
-   * Uses batch write for atomic deletion to prevent orphaned records.
-   */
   async function removeVehicle(vehicleId: string): Promise<void> {
-    const batch = writeBatch(db);
-    
-    batch.delete(doc(db, 'vehicles', vehicleId));
-    
-    const vehicleTasks = maintenanceTasks.filter((t) => t.vehicleId === vehicleId);
-    for (const task of vehicleTasks) {
-      batch.delete(doc(db, 'maintenanceTasks', task.id));
-    }
-    
-    const vehicleLogs = serviceLogs.filter((l) => l.vehicleId === vehicleId);
-    for (const log of vehicleLogs) {
-      batch.delete(doc(db, 'serviceLogs', log.id));
-    }
-
-    await batch.commit();
+    setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
+    setMaintenanceTasks((prev) => prev.filter((t) => t.vehicleId !== vehicleId));
+    setServiceLogs((prev) => prev.filter((l) => l.vehicleId !== vehicleId));
 
     if (activeVehicleId === vehicleId) {
       const remaining = vehicles.filter((v) => v.id !== vehicleId);
@@ -497,46 +534,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await setActiveVehicleIdStorage(vehicleId);
   }
 
-  /**
-   * Updates a vehicle's odometer reading.
-   * 
-   * This is the manual odometer update feature - users enter their
-   * current mileage directly. The app does NOT use GPS or motion
-   * tracking to automatically update odometer values.
-   * 
-   * // TODO: Future feature - VIN decode integration could pre-populate
-   * // estimated mileage based on vehicle history reports.
-   */
   async function updateOdometer(vehicleId: string, newOdometer: number): Promise<void> {
-    const vehicle = vehicles.find((v) => v.id === vehicleId);
-    if (!vehicle) return;
-
     const now = Date.now();
-    const updatedVehicle: Vehicle = {
-      ...vehicle,
-      currentOdometer: newOdometer,
-      updatedAt: now,
-      lastOdometerUpdate: now,
-    };
-    await setDoc(doc(db, 'vehicles', vehicleId), updatedVehicle);
+    setVehicles((prev) =>
+      prev.map((v) =>
+        v.id === vehicleId
+          ? { ...v, currentOdometer: newOdometer, updatedAt: now, lastOdometerUpdate: now }
+          : v
+      )
+    );
   }
 
-  /**
-   * Logs a completed service and updates the associated maintenance task.
-   * 
-   * When a service is logged:
-   * 1. Creates a ServiceLog record for history
-   * 2. Updates the MaintenanceTask with new lastService values
-   * 3. Calculates new nextDue values based on current odometer + interval
-   * 4. If service odometer > vehicle's current reading, updates vehicle too
-   * 
-   * The "whichever comes first" logic for maintenance reminders is
-   * recalculated here - nextDueOdometer and nextDueDate are both set
-   * based on the service odometer/date plus their respective intervals.
-   * 
-   * // TODO: Future feature - Notifications integration would schedule
-   * // push notifications when nextDue thresholds approach.
-   */
   async function logService(logData: Omit<ServiceLog, 'id' | 'userId' | 'createdAt'>): Promise<void> {
     if (!user) throw new Error('User not authenticated');
 
@@ -565,8 +573,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (logData.cost !== undefined) log.cost = logData.cost;
     if (logData.receiptUri) log.receiptUri = logData.receiptUri;
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'serviceLogs', logId), log);
+    setServiceLogs((prev) => [log, ...prev]);
 
     const task = maintenanceTasks.find((t) => t.id === logData.taskId);
     if (task) {
@@ -580,28 +587,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
         baselineType: 'confirmed',
         updatedAt: now,
       };
-      batch.set(doc(db, 'maintenanceTasks', task.id), updatedTask);
+      setMaintenanceTasks((prev) => prev.map((t) => (t.id === task.id ? updatedTask : t)));
 
-      const vehicle = vehicles.find((v) => v.id === logData.vehicleId);
       if (vehicle && logData.odometer > vehicle.currentOdometer) {
-        const updatedVehicle: Vehicle = {
-          ...vehicle,
-          currentOdometer: logData.odometer,
-          updatedAt: now,
-        };
-        batch.set(doc(db, 'vehicles', vehicle.id), updatedVehicle);
+        setVehicles((prev) =>
+          prev.map((v) =>
+            v.id === logData.vehicleId
+              ? { ...v, currentOdometer: logData.odometer, updatedAt: now }
+              : v
+          )
+        );
       }
     }
-
-    await batch.commit();
   }
 
   async function updateServiceLog(logId: string, updates: Partial<Pick<ServiceLog, 'cost' | 'notes' | 'receiptUri'>>): Promise<void> {
-    await setDoc(doc(db, 'serviceLogs', logId), updates, { merge: true });
+    setServiceLogs((prev) =>
+      prev.map((l) => (l.id === logId ? { ...l, ...updates } : l))
+    );
   }
 
   async function removeServiceLog(logId: string): Promise<void> {
-    await deleteDoc(doc(db, 'serviceLogs', logId));
+    setServiceLogs((prev) => prev.filter((l) => l.id !== logId));
   }
 
   function refreshData(): void {
@@ -609,15 +616,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setIsLoading(false), 500);
   }
 
-  /**
-   * Checks if the user can add another vehicle based on their plan limits.
-   * Returns allowed status, reason if blocked, and suggested upgrade plan.
-   * 
-   * Behavior by flag combination:
-   * - PAYWALLS_ENABLED=true: Full enforcement (production)
-   * - PAYWALLS_ENABLED=false, DEV_PREVIEW_PAYWALL=true: Show gating with bypass option (testing)
-   * - PAYWALLS_ENABLED=false, DEV_PREVIEW_PAYWALL=false: No enforcement
-   */
   function canAddVehicle(): CanAddVehicleResult {
     if (!PAYWALLS_ENABLED && !DEV_PREVIEW_PAYWALL) {
       return { allowed: true };
@@ -674,10 +672,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Hook to access data context.
- * Must be used within a DataProvider.
- */
 export function useData() {
   const context = useContext(DataContext);
   if (context === undefined) {

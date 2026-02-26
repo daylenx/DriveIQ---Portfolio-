@@ -47,8 +47,6 @@ import Purchases, {
   PurchasesOfferings,
   LOG_LEVEL,
 } from 'react-native-purchases';
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { PlanId, AccountType, User } from '@/types';
 import { PLANS, isFleetPlan } from '@/constants/plans';
 import Constants from 'expo-constants';
@@ -155,12 +153,7 @@ export function RevenueCatProvider({ children, user, onPlanUpdate }: RevenueCatP
       firestoreUpdate.fleetRole = null;
     }
 
-    try {
-      await setDoc(doc(db, 'users', userId), firestoreUpdate, { merge: true });
-      console.log('[RevenueCat] Synced plan to Firestore:', planId, needsFleetCleanup ? '(fleet fields cleared)' : '');
-    } catch (error) {
-      console.error('[RevenueCat] Failed to sync plan to Firestore:', error);
-    }
+    console.log('[RevenueCat] Plan sync (demo mode):', planId, needsFleetCleanup ? '(fleet fields cleared)' : '');
 
     await onPlanUpdate({
       plan: planId,

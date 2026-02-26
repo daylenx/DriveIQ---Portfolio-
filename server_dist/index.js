@@ -5,220 +5,16 @@ import express from "express";
 import { createServer } from "node:http";
 
 // server/lib/googleSheets.ts
-import { google } from "googleapis";
-var connectionSettings;
-async function getAccessToken() {
-  if (connectionSettings && connectionSettings.settings.expires_at && new Date(connectionSettings.settings.expires_at).getTime() > Date.now()) {
-    return connectionSettings.settings.access_token;
-  }
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
-  const xReplitToken = process.env.REPL_IDENTITY ? "repl " + process.env.REPL_IDENTITY : process.env.WEB_REPL_RENEWAL ? "depl " + process.env.WEB_REPL_RENEWAL : null;
-  if (!xReplitToken) {
-    throw new Error("X_REPLIT_TOKEN not found for repl/depl");
-  }
-  connectionSettings = await fetch(
-    "https://" + hostname + "/api/v2/connection?include_secrets=true&connector_names=google-sheet",
-    {
-      headers: {
-        "Accept": "application/json",
-        "X_REPLIT_TOKEN": xReplitToken
-      }
-    }
-  ).then((res) => res.json()).then((data) => data.items?.[0]);
-  const accessToken = connectionSettings?.settings?.access_token || connectionSettings.settings?.oauth?.credentials?.access_token;
-  if (!connectionSettings || !accessToken) {
-    throw new Error("Google Sheet not connected");
-  }
-  return accessToken;
-}
-async function getUncachableGoogleSheetClient() {
-  const accessToken = await getAccessToken();
-  const oauth2Client = new google.auth.OAuth2();
-  oauth2Client.setCredentials({
-    access_token: accessToken
-  });
-  return google.sheets({ version: "v4", auth: oauth2Client });
-}
 async function exportFleetToGoogleSheets(data) {
-  const sheets = await getUncachableGoogleSheetClient();
-  const spreadsheet = await sheets.spreadsheets.create({
-    requestBody: {
-      properties: {
-        title: `${data.fleetName} - Fleet Report - ${(/* @__PURE__ */ new Date()).toLocaleDateString()}`
-      },
-      sheets: [
-        { properties: { title: "Vehicles" } },
-        { properties: { title: "Service Logs" } },
-        { properties: { title: "Members" } },
-        { properties: { title: "Cost Summary" } }
-      ]
-    }
-  });
-  const spreadsheetId = spreadsheet.data.spreadsheetId;
-  const createdSheets = spreadsheet.data.sheets || [];
-  const vehiclesSheetId = createdSheets[0]?.properties?.sheetId ?? 0;
-  const serviceLogsSheetId = createdSheets[1]?.properties?.sheetId ?? 1;
-  const membersSheetId = createdSheets[2]?.properties?.sheetId ?? 2;
-  const vehicleHeaders = ["Name", "Year", "Make", "Model", "VIN", "Type", "Odometer", "Unit", "Status", "Assigned Driver", "Last Updated"];
-  const vehicleRows = data.vehicles.map((v) => [
-    v.name,
-    v.year,
-    v.make,
-    v.model,
-    v.vin,
-    v.type,
-    v.odometer,
-    v.odometerUnit,
-    v.isActive ? "Active" : "Inactive",
-    v.assignedDriver || "",
-    v.lastUpdated
-  ]);
-  const logHeaders = ["Vehicle", "Service Type", "Date", "Odometer", "Unit", "Cost", "Vendor", "Category", "Notes"];
-  const logRows = data.serviceLogs.map((l) => [
-    l.vehicleName,
-    l.serviceType,
-    l.date,
-    l.odometer,
-    l.odometerUnit,
-    l.cost,
-    l.vendor || "",
-    l.category || "",
-    l.notes || ""
-  ]);
-  const memberHeaders = ["Name", "Email", "Role", "Joined", "Assigned Vehicles"];
-  const memberRows = data.members.map((m) => [
-    m.name,
-    m.email,
-    m.role,
-    m.joinedAt,
-    m.assignedVehicles
-  ]);
-  const costRows = [
-    ["Cost Summary"],
-    [""],
-    ["Monthly Total", `$${data.costSummary.monthlyTotal.toFixed(2)}`],
-    ["YTD Total", `$${data.costSummary.ytdTotal.toFixed(2)}`],
-    [""],
-    ["Category Breakdown"],
-    ...Object.entries(data.costSummary.categoryBreakdown).map(([cat, amount]) => [cat, `$${amount.toFixed(2)}`])
-  ];
-  await sheets.spreadsheets.values.batchUpdate({
-    spreadsheetId,
-    requestBody: {
-      valueInputOption: "RAW",
-      data: [
-        {
-          range: "Vehicles!A1",
-          values: [vehicleHeaders, ...vehicleRows]
-        },
-        {
-          range: "Service Logs!A1",
-          values: [logHeaders, ...logRows]
-        },
-        {
-          range: "Members!A1",
-          values: [memberHeaders, ...memberRows]
-        },
-        {
-          range: "Cost Summary!A1",
-          values: costRows
-        }
-      ]
-    }
-  });
-  await sheets.spreadsheets.batchUpdate({
-    spreadsheetId,
-    requestBody: {
-      requests: [
-        {
-          repeatCell: {
-            range: { sheetId: vehiclesSheetId, startRowIndex: 0, endRowIndex: 1 },
-            cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: 0.9, green: 0.9, blue: 0.9 } } },
-            fields: "userEnteredFormat(textFormat,backgroundColor)"
-          }
-        },
-        {
-          repeatCell: {
-            range: { sheetId: serviceLogsSheetId, startRowIndex: 0, endRowIndex: 1 },
-            cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: 0.9, green: 0.9, blue: 0.9 } } },
-            fields: "userEnteredFormat(textFormat,backgroundColor)"
-          }
-        },
-        {
-          repeatCell: {
-            range: { sheetId: membersSheetId, startRowIndex: 0, endRowIndex: 1 },
-            cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: 0.9, green: 0.9, blue: 0.9 } } },
-            fields: "userEnteredFormat(textFormat,backgroundColor)"
-          }
-        }
-      ]
-    }
-  });
-  return `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
+  const fakeId = "demo-spreadsheet-" + Date.now();
+  console.log(`[Demo Mode] Would export fleet "${data.fleetName}" to Google Sheets`);
+  return `https://docs.google.com/spreadsheets/d/${fakeId}`;
 }
 
 // server/lib/placesApi.ts
-function calculateDistance(lat1, lng1, lat2, lng2) {
-  const R = 3959;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lng2 - lng1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const distance = R * c;
-  if (distance < 0.1) {
-    return `${Math.round(distance * 5280)} ft`;
-  }
-  return `${distance.toFixed(1)} mi`;
-}
 async function searchNearbyPlaces(lat, lng, query) {
-  const apiKey = process.env.GOOGLE_API_KEY;
-  if (!apiKey) {
-    console.log("Google API key not configured, returning sample data");
-    return getSamplePlaces(query);
-  }
-  try {
-    const radius = 16093;
-    const url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${lat},${lng}&radius=${radius}&key=${apiKey}`;
-    const response = await fetch(url);
-    const data = await response.json();
-    if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("Google Places API error:", data.status, data.error_message);
-      return getSamplePlaces(query);
-    }
-    const places = [];
-    for (const place of data.results?.slice(0, 10) || []) {
-      const placeDetails = await getPlaceDetails(place.place_id, apiKey);
-      places.push({
-        id: place.place_id,
-        name: place.name,
-        address: place.formatted_address,
-        phone: placeDetails?.phone,
-        rating: place.rating,
-        distance: place.geometry?.location ? calculateDistance(lat, lng, place.geometry.location.lat, place.geometry.location.lng) : void 0,
-        isOpen: place.opening_hours?.open_now
-      });
-    }
-    return places.length > 0 ? places : getSamplePlaces(query);
-  } catch (error) {
-    console.error("Error fetching places:", error);
-    return getSamplePlaces(query);
-  }
-}
-async function getPlaceDetails(placeId, apiKey) {
-  try {
-    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=formatted_phone_number&key=${apiKey}`;
-    const response = await fetch(url);
-    const data = await response.json();
-    if (data.status === "OK" && data.result) {
-      return {
-        phone: data.result.formatted_phone_number
-      };
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching place details:", error);
-    return null;
-  }
+  console.log(`[Demo Mode] Returning sample places for query "${query}" near ${lat},${lng}`);
+  return getSamplePlaces(query);
 }
 function getSamplePlaces(query) {
   const queryLower = query.toLowerCase();
@@ -350,119 +146,35 @@ function getSamplePlaces(query) {
 }
 
 // server/lib/googleCalendar.ts
-import { google as google2 } from "googleapis";
-var connectionSettings2;
-async function getAccessToken2() {
-  if (connectionSettings2 && connectionSettings2.settings.expires_at && new Date(connectionSettings2.settings.expires_at).getTime() > Date.now()) {
-    return connectionSettings2.settings.access_token;
-  }
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
-  const xReplitToken = process.env.REPL_IDENTITY ? "repl " + process.env.REPL_IDENTITY : process.env.WEB_REPL_RENEWAL ? "depl " + process.env.WEB_REPL_RENEWAL : null;
-  if (!xReplitToken) {
-    throw new Error("X_REPLIT_TOKEN not found for repl/depl");
-  }
-  connectionSettings2 = await fetch(
-    "https://" + hostname + "/api/v2/connection?include_secrets=true&connector_names=google-calendar",
-    {
-      headers: {
-        "Accept": "application/json",
-        "X_REPLIT_TOKEN": xReplitToken
-      }
-    }
-  ).then((res) => res.json()).then((data) => data.items?.[0]);
-  const accessToken = connectionSettings2?.settings?.access_token || connectionSettings2.settings?.oauth?.credentials?.access_token;
-  if (!connectionSettings2 || !accessToken) {
-    throw new Error("Google Calendar not connected");
-  }
-  return accessToken;
-}
-async function getUncachableGoogleCalendarClient() {
-  const accessToken = await getAccessToken2();
-  const oauth2Client = new google2.auth.OAuth2();
-  oauth2Client.setCredentials({
-    access_token: accessToken
-  });
-  return google2.calendar({ version: "v3", auth: oauth2Client });
-}
 async function createMaintenanceReminder(reminder) {
-  const calendar = await getUncachableGoogleCalendarClient();
-  const dateStr = reminder.dueDate.toISOString().split("T")[0];
-  let description = `Vehicle: ${reminder.vehicleName}
-Service: ${reminder.serviceType}`;
-  if (reminder.dueMileage) {
-    description += `
-Due at: ${reminder.dueMileage.toLocaleString()} ${reminder.odometerUnit || "mi"}`;
-  }
-  if (reminder.notes) {
-    description += `
-
-Notes: ${reminder.notes}`;
-  }
-  description += "\n\n-- Created by DriveIQ";
-  const event = await calendar.events.insert({
-    calendarId: "primary",
-    requestBody: {
-      summary: `[DriveIQ] ${reminder.serviceType} - ${reminder.vehicleName}`,
-      description,
-      start: {
-        date: dateStr
-      },
-      end: {
-        date: dateStr
-      },
-      reminders: {
-        useDefault: false,
-        overrides: [
-          { method: "popup", minutes: 1440 },
-          // 1 day before
-          { method: "popup", minutes: 10080 }
-          // 1 week before
-        ]
-      }
-    }
-  });
-  return event.data.id || "";
+  const fakeId = "demo-event-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  console.log(`[Demo Mode] Would create calendar reminder: ${reminder.serviceType} for ${reminder.vehicleName}`);
+  return fakeId;
 }
 async function syncMaintenanceReminders(reminders) {
-  const results = {
-    created: 0,
+  console.log(`[Demo Mode] Would sync ${reminders.length} reminders to Google Calendar`);
+  return {
+    created: reminders.length,
     errors: []
   };
-  for (const reminder of reminders) {
-    try {
-      await createMaintenanceReminder(reminder);
-      results.created++;
-    } catch (error) {
-      results.errors.push(`Failed to create reminder for ${reminder.vehicleName} - ${reminder.serviceType}: ${error.message}`);
-    }
-  }
-  return results;
 }
 async function listDriveIQEvents() {
-  const calendar = await getUncachableGoogleCalendarClient();
-  const now = /* @__PURE__ */ new Date();
-  const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1e3);
-  const sixMonthsFromNow = new Date(now.getTime() + 180 * 24 * 60 * 60 * 1e3);
-  const response = await calendar.events.list({
-    calendarId: "primary",
-    timeMin: oneMonthAgo.toISOString(),
-    timeMax: sixMonthsFromNow.toISOString(),
-    q: "[DriveIQ]",
-    singleEvents: true,
-    orderBy: "startTime"
-  });
-  return (response.data.items || []).map((event) => ({
-    id: event.id || "",
-    summary: event.summary || "",
-    date: event.start?.date || event.start?.dateTime || ""
-  }));
+  console.log("[Demo Mode] Would list DriveIQ calendar events");
+  return [
+    {
+      id: "demo-event-001",
+      summary: "[DriveIQ] Oil Change - Daily Driver",
+      date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1e3).toISOString().split("T")[0]
+    },
+    {
+      id: "demo-event-002",
+      summary: "[DriveIQ] Tire Rotation - Weekend Warrior",
+      date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3).toISOString().split("T")[0]
+    }
+  ];
 }
 async function deleteMaintenanceReminder(eventId) {
-  const calendar = await getUncachableGoogleCalendarClient();
-  await calendar.events.delete({
-    calendarId: "primary",
-    eventId
-  });
+  console.log(`[Demo Mode] Would delete calendar event: ${eventId}`);
 }
 
 // server/routes.ts
@@ -688,6 +400,12 @@ function configureExpoAndLanding(app2) {
   );
   const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
   const appName = getAppName();
+  const supportPath = path.resolve(process.cwd(), "server", "templates", "support.html");
+  const supportPage = fs.readFileSync(supportPath, "utf-8");
+  app2.get("/support", (_req, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.send(supportPage);
+  });
   const webDistPath = path.resolve(process.cwd(), "dist", "web");
   const hasWebBuild = fs.existsSync(path.join(webDistPath, "index.html"));
   log("Serving static Expo files with dynamic manifest routing");
@@ -709,6 +427,27 @@ function configureExpoAndLanding(app2) {
     }
     next();
   });
+  const faviconFiles = {
+    "/favicon.ico": { file: "favicon.ico", type: "image/x-icon" },
+    "/favicon-32x32.png": { file: "favicon-32x32.png", type: "image/png" },
+    "/favicon-16x16.png": { file: "favicon-16x16.png", type: "image/png" },
+    "/apple-touch-icon.png": { file: "apple-touch-icon.png", type: "image/png" },
+    "/android-chrome-192x192.png": { file: "android-chrome-192x192.png", type: "image/png" },
+    "/android-chrome-512x512.png": { file: "android-chrome-512x512.png", type: "image/png" },
+    "/site.webmanifest": { file: "site.webmanifest", type: "application/manifest+json" }
+  };
+  for (const [route, info] of Object.entries(faviconFiles)) {
+    app2.get(route, (_req, res) => {
+      const filePath = path.resolve(process.cwd(), "assets", "images", info.file);
+      if (fs.existsSync(filePath)) {
+        res.setHeader("Content-Type", info.type);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.sendFile(filePath);
+      } else {
+        res.status(404).end();
+      }
+    });
+  }
   app2.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
   app2.use(express.static(path.resolve(process.cwd(), "static-build")));
   if (hasWebBuild) {
@@ -723,7 +462,17 @@ function configureExpoAndLanding(app2) {
       }
       const webIndexPath = path.join(webDistPath, "index.html");
       if (fs.existsSync(webIndexPath)) {
-        return res.sendFile(webIndexPath);
+        let html = fs.readFileSync(webIndexPath, "utf-8");
+        const faviconTags = `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">`;
+        html = html.replace(
+          /<link rel="icon" href="\/favicon\.ico" \/>/,
+          faviconTags
+        );
+        res.setHeader("Content-Type", "text/html");
+        return res.send(html);
       }
       next();
     });

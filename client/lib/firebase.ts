@@ -8,14 +8,13 @@ import { Platform } from "react-native";
 
 console.log("[Firebase] Starting initialization...");
 
-// Firebase config - values from environment with plist-matching fallbacks
 const firebaseConfig: Record<string, string> = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "AIzaSyDL1KqunkEGLxvH1MvRDyYk444hDTHmAjw",
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || "driveiq-3ade4.firebaseapp.com",
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "driveiq-3ade4",
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || "driveiq-3ade4.firebasestorage.app",
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "932909380820",
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "1:932909380820:ios:1b6740e5029db5704ef741",
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "YOUR_API_KEY_HERE",
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "YOUR_PROJECT_ID",
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || "YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "YOUR_SENDER_ID",
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "YOUR_APP_ID",
 };
 
 console.log("[Firebase] Config ready, apiKey present:", !!firebaseConfig.apiKey, "projectId:", firebaseConfig.projectId);
@@ -43,7 +42,6 @@ try {
   console.log("[Firebase] All services initialized successfully");
 } catch (error) {
   console.error("[Firebase] Initialization error:", error);
-  // Initialize with empty config as fallback to prevent app crash
   app = getApps().length ? getApp() : initializeApp({ apiKey: "invalid", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" }, "fallback");
   auth = getAuth(app);
   db = getFirestore(app);
